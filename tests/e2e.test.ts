@@ -1,0 +1,97 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { afterEach, describe, expect, it } from "vitest";
+
+const ENTRY = fileURLToPath(new URL("../dist/index.js", import.meta.url));
+
+const open: Client[] = [];
+afterEach(async () => {
+  await Promise.all(open.splice(0).map((client) => client.close()));
+});
+
+/** Spawn the built server over stdio with a clean PARSPACK_* environment. */
+async function connect(env: Record<string, string> = {}): Promise<Client> {
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [ENTRY],
+    env: { ...getDefaultEnvironment(), ...env },
+    stderr: "ignore",
+  });
+  const client = new Client({ name: "parspack-mcp-tests", version: "0.0.0" });
+  await client.connect(transport);
+  open.push(client);
+  return client;
+}
+
+async function listAll(client: Client) {
+  const tools = [];
+  let cursor: string | undefined;
+  do {
+    const page = await client.listTools(cursor ? { cursor } : undefined);
+    tools.push(...page.tools);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return tools;
+}
+
+describe("end to end over stdio (built server)", () => {
+  it("has been built", () => {
+    expect(existsSync(ENTRY), "run `npm run build` first").toBe(true);
+  });
+
+  it("answers tools/list without a token and gates risky tools by default", async () => {
+    const client = await connect();
+    expect(client.getServerVersion()?.name).toBe("parspack-mcp");
+    const tools = await listAll(client);
+    expect(tools).toHaveLength(390);
+    const names = new Set(tools.map((t) => t.name));
+    for (const prefix of ["server_", "cdn_", "ssl_", "domain_", "hosting_", "paas_"]) {
+      expect([...names].some((n) => n.startsWith(prefix)), prefix).toBe(true);
+    }
+    expect(names.has("server_list_all_vms")).toBe(true);
+    expect(names.has("server_destroy_an_existing_vm")).toBe(false);
+    expect(names.has("domain_register_domain")).toBe(false);
+
+    const listVms = tools.find((t) => t.name === "server_list_all_vms")!;
+    expect(listVms.inputSchema.type).toBe("object");
+    expect(listVms.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    expect(listVms.description).toContain("[GET /api/public/v1/vms]");
+
+    // Calling without a token is a tool error, not a crash.
+    const result = await client.callTool({ name: "server_list_all_vms", arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("PARSPACK_API_TOKEN");
+  }, 30_000);
+
+  it("registers everything when both safety flags are on, and only GETs in read-only mode", async () => {
+    const all = await listAll(await connect({ PARSPACK_ALLOW_DESTRUCTIVE: "true", PARSPACK_ALLOW_BILLING: "true" }));
+    expect(all).toHaveLength(490);
+    expect(all.find((t) => t.name === "server_destroy_an_existing_vm")!.annotations?.destructiveHint).toBe(true);
+
+    const readOnly = await listAll(await connect({ PARSPACK_READ_ONLY: "true", PARSPACK_PRODUCTS: "server,cdn" }));
+    expect(readOnly).toHaveLength(24 + 49);
+    for (const tool of readOnly) expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
+  }, 30_000);
+
+  it("compact mode exposes three meta-tools that work end to end", async () => {
+    const client = await connect({ PARSPACK_TOOL_MODE: "compact" });
+    const tools = await listAll(client);
+    expect(tools.map((t) => t.name)).toEqual([
+      "parspack_search_operations",
+      "parspack_describe_operation",
+      "parspack_call_operation",
+    ]);
+    const search = await client.callTool({ name: "parspack_search_operations", arguments: { query: "snapshot", product: "server" } });
+    const found = JSON.parse((search.content as { text: string }[])[0]!.text);
+    expect(found.results.map((r: { operation: string }) => r.operation)).toContain("server_list_all_snapshots");
+
+    const blocked = await client.callTool({
+      name: "parspack_call_operation",
+      arguments: { operation: "server_delete_snapshot", arguments: { snapshotId: "1" } },
+    });
+    expect(blocked.isError).toBe(true);
+    expect(JSON.stringify(blocked.content)).toContain("PARSPACK_ALLOW_DESTRUCTIVE");
+  }, 30_000);
+});

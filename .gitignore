@@ -1,0 +1,10 @@
+node_modules/
+dist/
+generated/
+coverage/
+*.tgz
+*.log
+.env
+.env.*
+.DS_Store
+TASK.md

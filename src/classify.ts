@@ -1,0 +1,121 @@
+/**
+ * Safety classification of operations: heuristics plus reviewed override lists.
+ *
+ * Used by `scripts/generate.ts` at build time. Every name in the override lists
+ * must match a generated tool name, otherwise the generator fails, so the lists
+ * cannot silently go stale when the spec changes.
+ */
+import type { ArgGate, HttpMethod } from "./types.js";
+
+export interface ClassifyInput {
+  name: string;
+  method: HttpMethod;
+  path: string;
+  tag: string;
+}
+
+/** Words in a tool name that mark a non-GET operation as destructive. */
+const DESTRUCTIVE_WORDS =
+  /(^|_)(delete|destroy|remove|uninstall|terminate|purge|restore|rollback|roll_back|reset|rebuild|power_off|shutdown|shut_down|revoke|disconnect|wipe)(_|$)/;
+
+/** Destructive operations the heuristic misses (reviewed by hand). */
+export const DESTRUCTIVE_INCLUDE: readonly string[] = [
+  // GET endpoints that change state.
+  "hosting_restore_backup", // GET .../backups/{backup_id}/restore overwrites the host
+  "hosting_terminate_retailer_hosts", // GET .../terminate
+  "hosting_suspend_retailer_hosts", // GET .../suspend takes the host offline
+  // Credential changes lock out whoever holds the current password.
+  "hosting_change_host_password",
+  "hosting_change_email_account_password",
+  // Reissuing replaces the certificate that is currently issued.
+  "ssl_reissue_certificate_with_new_csr",
+  // "Creates, resizes or deletes persistent volume claims".
+  "paas_sync_persistent_volumes",
+];
+
+/** Operations the heuristic flags as destructive but that are not. */
+export const DESTRUCTIVE_EXCLUDE: readonly string[] = [];
+
+/** Tags whose non-GET operations place orders or create invoices. */
+const BILLABLE_TAGS = new Set(["Order", "Orders", "Hosting / Orders", "SSL Orders", "Invoices", "Billing"]);
+const BILLABLE_PATH = /\/orders(\/|$)/;
+/** Quote / validation endpoints under order tags: they never charge. */
+const QUOTE_WORDS = /(^|_)(cost|price|pricing|check)(_|$)/;
+
+/** Billable operations the heuristic misses (reviewed by hand). */
+export const BILLABLE_INCLUDE: readonly string[] = [
+  "server_create_a_new_vm",
+  "server_create_new_reserved_ip",
+  "domain_renew_domain_invoice", // creates a renewal invoice
+  "domain_retry_register_domain", // re-runs a paid registration
+  "domain_retry_transfer_domain", // re-runs a paid transfer
+  "hosting_add_addon_domain", // "may return an invoice when payment is required"
+  "hosting_start_new_file_scan", // priced, see hosting_get_file_scan_price
+  "paas_create_an_application",
+  "paas_change_resources_v2_supports_disks", // more CPU / RAM / disk costs more
+  "paas_change_replica_count",
+];
+
+/** Operations the heuristic flags as billable but that are not. */
+export const BILLABLE_EXCLUDE: readonly string[] = [
+  "paas_claim_a_gift", // adds credit, spends nothing
+];
+
+/**
+ * GET operations with side effects. They are not treated as read-only: no
+ * `readOnlyHint`, and they are hidden when PARSPACK_READ_ONLY=true.
+ */
+export const MUTATING_GET: readonly string[] = [
+  "hosting_restore_backup",
+  "hosting_terminate_retailer_hosts",
+  "hosting_suspend_retailer_hosts",
+  "hosting_activate_retailer_hosts",
+  "hosting_active_memcached_extension", // GET .../memcached/activate
+  "hosting_find_user_cms", // registers the sites it finds
+];
+
+/**
+ * Multi-purpose action endpoints where the argument value decides the risk.
+ * The tool stays registered, but gated values are removed from the enum and
+ * rejected at call time unless the matching env flag is set.
+ */
+export const ARG_GATES: Readonly<Record<string, ArgGate>> = {
+  server_initiate_a_vm_action: {
+    arg: "type",
+    destructive: ["power_off", "restore", "rebuild", "password_reset", "disable_backups"],
+    billable: ["enable_backups", "resize", "snapshot", "change_backup_policy"],
+  },
+};
+
+export const ALL_OVERRIDE_NAMES: readonly string[] = [
+  ...DESTRUCTIVE_INCLUDE,
+  ...DESTRUCTIVE_EXCLUDE,
+  ...BILLABLE_INCLUDE,
+  ...BILLABLE_EXCLUDE,
+  ...MUTATING_GET,
+  ...Object.keys(ARG_GATES),
+];
+
+export function isMutatingGet(op: ClassifyInput): boolean {
+  return op.method === "GET" && MUTATING_GET.includes(op.name);
+}
+
+export function isReadOnly(op: ClassifyInput): boolean {
+  return op.method === "GET" && !isMutatingGet(op);
+}
+
+export function isDestructive(op: ClassifyInput): boolean {
+  if (DESTRUCTIVE_EXCLUDE.includes(op.name)) return false;
+  if (DESTRUCTIVE_INCLUDE.includes(op.name)) return true;
+  if (op.method === "GET") return false;
+  if (op.method === "DELETE") return true;
+  return DESTRUCTIVE_WORDS.test(op.name);
+}
+
+export function isBillable(op: ClassifyInput): boolean {
+  if (BILLABLE_EXCLUDE.includes(op.name)) return false;
+  if (BILLABLE_INCLUDE.includes(op.name)) return true;
+  if (op.method === "GET") return false;
+  if (!BILLABLE_TAGS.has(op.tag) && !BILLABLE_PATH.test(op.path)) return false;
+  return !QUOTE_WORDS.test(op.name);
+}
