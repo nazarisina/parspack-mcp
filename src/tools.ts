@@ -1,6 +1,9 @@
-import type { Config } from "./config.js";
+import { operationDetails, productSummaries } from "./catalog.js";
+import type { Config, ResolvedToolMode } from "./config.js";
+import { availableCuratedTools, CURATED_TOOLS, curatedGateReason, type CuratedDeps, type CuratedTool } from "./curated.js";
 import { argGateReason, blockedArgValues, effectiveDestructive, effectiveInputSchema, gateReason } from "./gating.js";
-import { errorResult, executeOperation, type FetchLike, type ToolResult } from "./http.js";
+import { errorResult, executeOperation, jsonResult, type FetchLike, type ToolResult } from "./http.js";
+import { OperationIndex } from "./search.js";
 import { PRODUCTS, type JsonSchema, type OperationDef } from "./types.js";
 
 export interface ToolDefinition {
@@ -18,25 +21,68 @@ export interface ToolDefinition {
 }
 
 export interface Toolset {
+  /** Mode actually in use (`auto` resolved). */
+  mode: ResolvedToolMode;
   tools: ToolDefinition[];
   call(name: string, args: Record<string, unknown> | undefined): Promise<ToolResult>;
 }
 
+/** Test seams: fetch, sleep and clock. */
+export type ToolsetOptions = CuratedDeps;
+
 export const SEARCH_TOOL = "parspack_search_operations";
 export const DESCRIBE_TOOL = "parspack_describe_operation";
 export const CALL_TOOL = "parspack_call_operation";
-
-const json = (value: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
+export const PRODUCTS_TOOL = "parspack_list_products_and_tags";
 
 /** Operations that may be used under the current config. */
-export function enabledOperations(operations: OperationDef[], config: Config): OperationDef[] {
+export function enabledOperations(operations: readonly OperationDef[], config: Config): OperationDef[] {
   return operations.filter((op) => gateReason(op, config) === null);
 }
 
-async function run(op: OperationDef, args: Record<string, unknown>, config: Config, fetchImpl?: FetchLike): Promise<ToolResult> {
+/**
+ * `auto` mode: full mode when the generated tools that would be registered
+ * number at most PARSPACK_AUTO_MAX_TOOLS, compact mode otherwise.
+ */
+export function resolveToolMode(operations: readonly OperationDef[], config: Config): ResolvedToolMode {
+  if (config.toolMode !== "auto") return config.toolMode;
+  return enabledOperations(operations, config).length <= config.autoMaxTools ? "full" : "compact";
+}
+
+async function run(op: OperationDef, args: Record<string, unknown>, config: Config, options: ToolsetOptions): Promise<ToolResult> {
   const reason = gateReason(op, config) ?? argGateReason(op, args, config);
   if (reason) return errorResult(`${op.name} is blocked: ${reason}.`);
-  return executeOperation(op, args, config, fetchImpl);
+  return executeOperation(op, args, config, {
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+    ...(options.sleep ? { sleep: options.sleep } : {}),
+  });
+}
+
+function curatedDefinition(tool: CuratedTool, config: Config): ToolDefinition {
+  const def = tool.definition;
+  if (!tool.destructiveWhen?.(config)) return def;
+  return { ...def, annotations: { ...def.annotations, destructiveHint: true } };
+}
+
+interface CuratedSet {
+  tools: CuratedTool[];
+  call(name: string, args: Record<string, unknown>): Promise<ToolResult> | undefined;
+}
+
+function curatedSet(operations: readonly OperationDef[], config: Config, options: ToolsetOptions): CuratedSet {
+  const byName = new Map(operations.map((op) => [op.name, op]));
+  const tools = availableCuratedTools(config, byName);
+  const ctx = { config, byName, deps: options };
+  return {
+    tools,
+    call(name, args) {
+      const tool = tools.find((t) => t.definition.name === name);
+      if (tool) return tool.run(ctx, args);
+      const known = CURATED_TOOLS.find((t) => t.definition.name === name);
+      if (known) return Promise.resolve(errorResult(`${name} is not available: ${curatedGateReason(known, config, byName) ?? "disabled"}.`));
+      return undefined;
+    },
+  };
 }
 
 // ------------------------------------------------------------------- full mode
@@ -56,20 +102,24 @@ function toTool(op: OperationDef, config: Config): ToolDefinition {
   };
 }
 
-function fullToolset(operations: OperationDef[], config: Config, fetchImpl?: FetchLike): Toolset {
+function fullToolset(operations: readonly OperationDef[], config: Config, options: ToolsetOptions): Toolset {
   const enabled = enabledOperations(operations, config);
   const byName = new Map(enabled.map((op) => [op.name, op]));
   const all = new Map(operations.map((op) => [op.name, op]));
+  const curated = curatedSet(operations, config, options);
   return {
-    tools: enabled.map((op) => toTool(op, config)),
+    mode: "full",
+    tools: [...curated.tools.map((t) => curatedDefinition(t, config)), ...enabled.map((op) => toTool(op, config))],
     async call(name, args) {
+      const curatedCall = curated.call(name, args ?? {});
+      if (curatedCall) return curatedCall;
       const op = byName.get(name);
       if (!op) {
         const known = all.get(name);
         const reason = known ? gateReason(known, config) : null;
         return errorResult(reason ? `${name} is not available: ${reason}.` : `Unknown tool: ${name}`);
       }
-      return run(op, args ?? {}, config, fetchImpl);
+      return run(op, args ?? {}, config, options);
     },
   };
 }
@@ -80,28 +130,14 @@ function paramList(op: OperationDef): string[] {
   return op.params.map((p) => `${p.name}${p.required ? "*" : ""}`);
 }
 
-function searchScore(op: OperationDef, tokens: string[]): number {
-  const fields: [string, number][] = [
-    [op.name.replace(/_/g, " "), 4],
-    [op.summary.toLowerCase(), 4],
-    [`${op.tag} ${op.group}`.toLowerCase(), 2],
-    [op.path.toLowerCase(), 2],
-    [op.description.toLowerCase(), 1],
-  ];
-  let total = 0;
-  for (const token of tokens) {
-    let best = 0;
-    for (const [text, weight] of fields) if (text.includes(token)) best = Math.max(best, weight);
-    if (best === 0) return 0; // every keyword must match somewhere
-    total += best;
-  }
-  return total;
-}
-
-function compactToolset(operations: OperationDef[], config: Config, fetchImpl?: FetchLike): Toolset {
+function compactToolset(operations: readonly OperationDef[], config: Config, options: ToolsetOptions): Toolset {
   const inScope = operations.filter((op) => config.products.includes(op.product));
   const byName = new Map(inScope.map((op) => [op.name, op]));
   const productEnum = PRODUCTS.filter((p) => config.products.includes(p));
+  const tagEnum = [...new Set(inScope.map((op) => op.tag))];
+  const index = new OperationIndex(inScope);
+  const curated = curatedSet(operations, config, options);
+  const curatedNames = curated.tools.map((t) => t.definition.name);
 
   const find = (value: unknown): OperationDef | string => {
     if (typeof value !== "string" || value.trim() === "") return 'Argument "operation" is required.';
@@ -113,20 +149,22 @@ function compactToolset(operations: OperationDef[], config: Config, fetchImpl?: 
     return `Unknown operation "${value}". Use ${SEARCH_TOOL} to find operation ids.`;
   };
 
-  const tools: ToolDefinition[] = [
+  const metaTools: ToolDefinition[] = [
     {
       name: SEARCH_TOOL,
       title: "Search Parspack API operations",
       description:
-        `Search the ${inScope.length} Parspack API operations (${productEnum.join(", ")}) by keyword and/or product. ` +
-        `Returns operation ids with method, path and parameter names (* = required). ` +
-        `Then use ${DESCRIBE_TOOL} for the full input schema and ${CALL_TOOL} to run one.`,
+        `Ranked keyword search over the ${inScope.length} Parspack API operations (${productEnum.join(", ")}): matches operation names, summaries, ` +
+        `tags, paths and parameter names; best matches first. Filter by product, tag or HTTP method; omit query to list a product or tag. ` +
+        `Returns operation ids with method, path and parameter names (* = required). Then use ${DESCRIBE_TOOL} for the input schema and ` +
+        `${CALL_TOOL} to run one. ${PRODUCTS_TOOL} lists the products and tags.`,
       inputSchema: {
         type: "object",
         properties: {
-          query: { type: "string", description: 'Keywords, all must match (e.g. "dns record", "vm snapshot"). Omit to list a product.' },
+          query: { type: "string", description: 'Keywords, e.g. "dns record", "vm snapshot", "hosting backup restore", "ssl order". Omit to list by filters.' },
           product: { type: "string", enum: productEnum, description: "Limit to one product." },
-          method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"], description: "Limit to one HTTP method." },
+          tag: { type: "string", description: `Limit to one tag (see ${PRODUCTS_TOOL}), e.g. "Firewall", "VMs", "Backup Management".` },
+          method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"], description: "Limit to one HTTP method (GET = reads)." },
           include_disabled: {
             type: "boolean",
             description: "Also list operations blocked by the safety settings (read-only / destructive / billing).",
@@ -140,7 +178,7 @@ function compactToolset(operations: OperationDef[], config: Config, fetchImpl?: 
     {
       name: DESCRIBE_TOOL,
       title: "Describe a Parspack API operation",
-      description: `Full details and JSON input schema of one operation id returned by ${SEARCH_TOOL}.`,
+      description: `Full details and JSON input schema of one operation id returned by ${SEARCH_TOOL}: parameters, what it returns, pagination and safety flags.`,
       inputSchema: {
         type: "object",
         properties: { operation: { type: "string", description: "Operation id, e.g. server_list_all_vms." } },
@@ -168,6 +206,16 @@ function compactToolset(operations: OperationDef[], config: Config, fetchImpl?: 
         openWorldHint: true,
       },
     },
+    {
+      name: PRODUCTS_TOOL,
+      title: "List Parspack products and tags",
+      description:
+        "Lists the Parspack products (Cloud Server, CDN, SSL, Domains, Hosting, PaaS) with their operation counts, which are enabled under the " +
+        `current safety settings, and every tag (API section) with its count. Use a tag as the tag filter of ${SEARCH_TOOL}.` +
+        (curatedNames.length > 0 ? ` Also lists the curated tools (${curatedNames.join(", ")}).` : ""),
+      inputSchema: { type: "object", properties: {} },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    },
   ];
 
   const search = (args: Record<string, unknown>): ToolResult => {
@@ -175,34 +223,36 @@ function compactToolset(operations: OperationDef[], config: Config, fetchImpl?: 
     if (product && !(productEnum as string[]).includes(product)) {
       return errorResult(`Unknown or disabled product "${args.product}". Enabled: ${productEnum.join(", ")}`);
     }
+    const tag = typeof args.tag === "string" && args.tag.trim() ? args.tag.trim() : undefined;
+    if (tag && !tagEnum.some((t) => t.toLowerCase() === tag.toLowerCase() || t.toLowerCase().includes(tag.toLowerCase()))) {
+      return errorResult(`Unknown tag "${tag}". Call ${PRODUCTS_TOOL} for the list of tags.`);
+    }
     const method = typeof args.method === "string" ? args.method.trim().toUpperCase() : undefined;
-    const tokens = (typeof args.query === "string" ? args.query : "")
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter(Boolean);
     const includeDisabled = args.include_disabled === true;
     const limit = Math.min(100, Math.max(1, Number.isInteger(args.limit) ? (args.limit as number) : 20));
     const offset = Math.max(0, Number.isInteger(args.offset) ? (args.offset as number) : 0);
 
+    const outcome = index.search(typeof args.query === "string" ? args.query : "", {
+      ...(product ? { product } : {}),
+      ...(tag ? { tag } : {}),
+      ...(method ? { method } : {}),
+    });
+
     let hiddenDisabled = 0;
-    const matches: { op: OperationDef; score: number; reason: string | null }[] = [];
-    for (const op of inScope) {
-      if (product && op.product !== product) continue;
-      if (method && op.method !== method) continue;
-      const score = tokens.length === 0 ? 1 : searchScore(op, tokens);
-      if (score === 0) continue;
+    const matches: { op: OperationDef; reason: string | null }[] = [];
+    for (const { op } of outcome.hits) {
       const reason = gateReason(op, config);
       if (reason && !includeDisabled) {
         hiddenDisabled++;
         continue;
       }
-      matches.push({ op, score, reason });
+      matches.push({ op, reason });
     }
-    matches.sort((a, b) => b.score - a.score); // stable: spec order within a score
 
-    return json({
+    return jsonResult({
       total: matches.length,
       offset,
+      ...(outcome.partial ? { match: "partial", note: "No operation matched every keyword; showing the closest matches." } : {}),
       ...(hiddenDisabled > 0
         ? { hidden_disabled: hiddenDisabled, hint: "Some matches are blocked by the safety settings; pass include_disabled=true to see them." }
         : {}),
@@ -213,6 +263,7 @@ function compactToolset(operations: OperationDef[], config: Config, fetchImpl?: 
         summary: op.summary,
         tag: `${op.group} / ${op.tag}`,
         params: paramList(op),
+        ...(op.pagination ? { paginated: true } : {}),
         ...(op.destructive ? { destructive: true } : {}),
         ...(op.billable ? { billable: true } : {}),
         ...(reason ? { enabled: false, disabled_reason: reason } : {}),
@@ -223,34 +274,41 @@ function compactToolset(operations: OperationDef[], config: Config, fetchImpl?: 
   const describe = (args: Record<string, unknown>): ToolResult => {
     const op = find(args.operation);
     if (typeof op === "string") return errorResult(op);
-    const reason = gateReason(op, config);
     const blocked = blockedArgValues(op, config);
-    return json({
-      operation: op.name,
-      product: op.product,
-      tag: `${op.group} / ${op.tag}`,
-      method: op.method,
-      path: op.path,
-      server: op.server,
-      description: op.description,
-      read_only: op.readOnly,
-      destructive: op.destructive,
-      billable: op.billable,
-      deprecated: op.deprecated,
-      enabled: reason === null,
-      ...(reason ? { disabled_reason: reason } : {}),
-      ...(blocked.size > 0 ? { blocked_values: { [op.argGate!.arg]: Object.fromEntries(blocked) } } : {}),
-      parameters: op.params.map((p) => ({ name: p.name, in: p.in, required: p.required })),
-      inputSchema: effectiveInputSchema(op, config),
-    });
+    return jsonResult(operationDetails(op, config, blocked.size > 0 ? { [op.argGate!.arg]: Object.fromEntries(blocked) } : undefined));
   };
 
+  const products = (): ToolResult =>
+    jsonResult({
+      products: productSummaries(operations, config).map((p) => ({
+        product: p.product,
+        name: p.name,
+        enabled: p.enabled,
+        operations: p.operations,
+        enabled_operations: p.enabled ? p.enabled_operations : 0,
+        read_only: p.read_only,
+        destructive: p.destructive,
+        billable: p.billable,
+        tags: p.enabled ? p.tags.map((t) => `${t.tag} (${t.enabled}/${t.operations})`) : [],
+      })),
+      safety: {
+        read_only: config.readOnly,
+        allow_destructive: config.allowDestructive,
+        allow_billing: config.allowBilling,
+        dry_run: config.dryRun,
+      },
+      curated_tools: curated.tools.map((t) => ({ name: t.definition.name, title: t.definition.title })),
+      hint: `Tags are shown as "Tag (enabled/total)". Search a tag with ${SEARCH_TOOL} {"tag": "..."}.`,
+    });
+
   return {
-    tools,
+    mode: "compact",
+    tools: [...metaTools, ...curated.tools.map((t) => curatedDefinition(t, config))],
     async call(name, rawArgs) {
       const args = rawArgs ?? {};
       if (name === SEARCH_TOOL) return search(args);
       if (name === DESCRIBE_TOOL) return describe(args);
+      if (name === PRODUCTS_TOOL) return products();
       if (name === CALL_TOOL) {
         const op = find(args.operation);
         if (typeof op === "string") return errorResult(op);
@@ -258,15 +316,22 @@ function compactToolset(operations: OperationDef[], config: Config, fetchImpl?: 
         if (typeof opArgs !== "object" || opArgs === null || Array.isArray(opArgs)) {
           return errorResult('"arguments" must be an object.');
         }
-        return run(op, opArgs as Record<string, unknown>, config, fetchImpl);
+        return run(op, opArgs as Record<string, unknown>, config, options);
       }
+      const curatedCall = curated.call(name, args);
+      if (curatedCall) return curatedCall;
       return errorResult(`Unknown tool: ${name}`);
     },
   };
 }
 
-export function createToolset(operations: OperationDef[], config: Config, fetchImpl?: FetchLike): Toolset {
-  return config.toolMode === "compact"
-    ? compactToolset(operations, config, fetchImpl)
-    : fullToolset(operations, config, fetchImpl);
+export function createToolset(
+  operations: readonly OperationDef[],
+  config: Config,
+  fetchOrOptions?: FetchLike | ToolsetOptions,
+): Toolset {
+  const options: ToolsetOptions = typeof fetchOrOptions === "function" ? { fetch: fetchOrOptions } : (fetchOrOptions ?? {});
+  return resolveToolMode(operations, config) === "compact"
+    ? compactToolset(operations, config, options)
+    : fullToolset(operations, config, options);
 }

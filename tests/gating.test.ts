@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../src/config.js";
-import { CALL_TOOL, createToolset, DESCRIBE_TOOL, SEARCH_TOOL } from "../src/tools.js";
-import { config, mockFetch, operations } from "./helpers.js";
+import { CALL_TOOL, createToolset, DESCRIBE_TOOL, PRODUCTS_TOOL, SEARCH_TOOL } from "../src/tools.js";
+import { config, isGenerated, mockFetch, operations } from "./helpers.js";
 
 const TOKEN = "tok_secret_123456";
+/** Generated tool names registered in full mode (curated parspack_* tools are tested in curated.test.ts). */
 const names = (env: Record<string, string> = {}): string[] =>
-  createToolset(operations, config(env)).tools.map((t) => t.name);
+  createToolset(operations, config(env)).tools.map((t) => t.name).filter(isGenerated);
 
 const DESTRUCTIVE = operations.filter((o) => o.destructive).map((o) => o.name);
 const BILLABLE = operations.filter((o) => o.billable).map((o) => o.name);
@@ -17,9 +18,16 @@ describe("config", () => {
       allowDestructive: false,
       allowBilling: false,
       readOnly: false,
-      toolMode: "full",
+      toolMode: "auto",
+      autoMaxTools: 100,
       timeoutMs: 30_000,
       lang: "en",
+      dryRun: "off",
+      debug: false,
+      maxRetries: 3,
+      transport: "stdio",
+      httpHost: "127.0.0.1",
+      httpPort: 3000,
     });
     expect(c.products).toEqual(["server", "cdn", "ssl", "domain", "hosting", "paas"]);
   });
@@ -47,7 +55,7 @@ describe("full mode gating", () => {
     const registered = new Set(names());
     for (const n of DESTRUCTIVE) expect(registered.has(n), n).toBe(false);
     for (const n of BILLABLE) expect(registered.has(n), n).toBe(false);
-    expect(registered.size).toBe(490 - 69 - 31); // the two sets do not overlap
+    expect(registered.size).toBe(490 - 71 - 31); // the two sets do not overlap
     expect(registered.has("server_list_all_vms")).toBe(true);
     expect(registered.has("server_create_a_new_firewall")).toBe(true);
   });
@@ -63,7 +71,7 @@ describe("full mode gating", () => {
     const registered = new Set(names({ PARSPACK_ALLOW_BILLING: "true" }));
     for (const n of BILLABLE) expect(registered.has(n), n).toBe(true);
     for (const n of DESTRUCTIVE) expect(registered.has(n), n).toBe(false);
-    expect(registered.size).toBe(490 - 69);
+    expect(registered.size).toBe(490 - 71);
   });
 
   it("registers all 490 tools when both flags are set", () => {
@@ -97,7 +105,7 @@ describe("full mode gating", () => {
 
   it("sets readOnlyHint and destructiveHint annotations", () => {
     const tools = createToolset(operations, config({ PARSPACK_ALLOW_DESTRUCTIVE: "true", PARSPACK_ALLOW_BILLING: "true" })).tools;
-    for (const tool of tools) {
+    for (const tool of tools.filter((t) => isGenerated(t.name))) {
       const o = operations.find((x) => x.name === tool.name)!;
       expect(tool.annotations.readOnlyHint, tool.name).toBe(o.method === "GET" && o.readOnly);
       if (o.destructive) expect(tool.annotations.destructiveHint, tool.name).toBe(true);
@@ -156,8 +164,19 @@ describe("compact mode", () => {
     createToolset(operations, config({ PARSPACK_TOOL_MODE: "compact", PARSPACK_API_TOKEN: TOKEN, ...env }), fetch);
   const parse = (result: { content: { text: string }[] }): any => JSON.parse(result.content[0]!.text);
 
-  it("exposes exactly the three meta-tools", () => {
-    expect(compact().tools.map((t) => t.name)).toEqual([SEARCH_TOOL, DESCRIBE_TOOL, CALL_TOOL]);
+  it("exposes the three meta-tools first, then the products tool and the curated tools", () => {
+    const listed = compact().tools.map((t) => t.name);
+    expect(listed.slice(0, 4)).toEqual([SEARCH_TOOL, DESCRIBE_TOOL, CALL_TOOL, PRODUCTS_TOOL]);
+    expect(listed.slice(4)).toEqual([
+      "parspack_account_overview",
+      "parspack_list_all",
+      "parspack_wait_for_action",
+      "parspack_find_vm",
+      "parspack_find_zone",
+      "parspack_upsert_dns_record",
+    ]);
+    // Read-only mode drops the curated tool that writes.
+    expect(compact({ PARSPACK_READ_ONLY: "true" }).tools.map((t) => t.name)).not.toContain("parspack_upsert_dns_record");
   });
 
   it("searches by keyword and product and hides gated operations", async () => {

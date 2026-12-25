@@ -11,9 +11,17 @@ export function op(name: string): OperationDef {
   return found;
 }
 
+/**
+ * Config for unit tests. The tests that predate `auto` mode were written for
+ * one-tool-per-operation behaviour, so full mode is the default here unless a
+ * test sets PARSPACK_TOOL_MODE itself.
+ */
 export function config(env: Env = {}): Config {
-  return loadConfig(env);
+  return loadConfig({ PARSPACK_TOOL_MODE: "full", ...env });
 }
+
+/** True for generated (per-operation) tool names, false for curated / meta `parspack_*` tools. */
+export const isGenerated = (name: string): boolean => !name.startsWith("parspack_");
 
 export interface RecordedCall {
   url: URL;

@@ -31,6 +31,9 @@ export const DESTRUCTIVE_INCLUDE: readonly string[] = [
   "ssl_reissue_certificate_with_new_csr",
   // "Creates, resizes or deletes persistent volume claims".
   "paas_sync_persistent_volumes",
+  // Retention settings: lowering the limit prunes data that cannot be recovered.
+  "paas_set_the_backup_schedule_count", // "how many scheduled backups are kept": older backups are deleted
+  "paas_set_image_retention_limit", // "how many old images are kept": images needed for a rollback are deleted
 ];
 
 /** Operations the heuristic flags as destructive but that are not. */
@@ -84,6 +87,12 @@ export const ARG_GATES: Readonly<Record<string, ArgGate>> = {
     arg: "type",
     destructive: ["power_off", "restore", "rebuild", "password_reset", "disable_backups"],
     billable: ["enable_backups", "resize", "snapshot", "change_backup_policy"],
+  },
+  // "unassign" takes the public IP away from the VM it serves (same class as power_off).
+  server_initiate_a_reserved_ip_action: {
+    arg: "type",
+    destructive: ["unassign"],
+    billable: [],
   },
 };
 

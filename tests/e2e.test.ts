@@ -42,10 +42,12 @@ describe("end to end over stdio (built server)", () => {
   });
 
   it("answers tools/list without a token and gates risky tools by default", async () => {
-    const client = await connect();
+    const client = await connect({ PARSPACK_TOOL_MODE: "full" });
     expect(client.getServerVersion()?.name).toBe("parspack-mcp");
-    const tools = await listAll(client);
-    expect(tools).toHaveLength(390);
+    const all = await listAll(client);
+    const tools = all.filter((t) => !t.name.startsWith("parspack_"));
+    expect(tools).toHaveLength(388);
+    expect(all.length - tools.length).toBe(6); // curated tools
     const names = new Set(tools.map((t) => t.name));
     for (const prefix of ["server_", "cdn_", "ssl_", "domain_", "hosting_", "paas_"]) {
       expect([...names].some((n) => n.startsWith(prefix)), prefix).toBe(true);
@@ -66,23 +68,38 @@ describe("end to end over stdio (built server)", () => {
   }, 30_000);
 
   it("registers everything when both safety flags are on, and only GETs in read-only mode", async () => {
-    const all = await listAll(await connect({ PARSPACK_ALLOW_DESTRUCTIVE: "true", PARSPACK_ALLOW_BILLING: "true" }));
+    const generated = (tools: Awaited<ReturnType<typeof listAll>>) => tools.filter((t) => !t.name.startsWith("parspack_"));
+    const all = generated(await listAll(await connect({ PARSPACK_TOOL_MODE: "full", PARSPACK_ALLOW_DESTRUCTIVE: "true", PARSPACK_ALLOW_BILLING: "true" })));
     expect(all).toHaveLength(490);
     expect(all.find((t) => t.name === "server_destroy_an_existing_vm")!.annotations?.destructiveHint).toBe(true);
 
+    // 73 read-only tools for server + cdn: auto mode picks full mode (<= 100).
     const readOnly = await listAll(await connect({ PARSPACK_READ_ONLY: "true", PARSPACK_PRODUCTS: "server,cdn" }));
-    expect(readOnly).toHaveLength(24 + 49);
+    expect(generated(readOnly)).toHaveLength(24 + 49);
     for (const tool of readOnly) expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
   }, 30_000);
 
-  it("compact mode exposes three meta-tools that work end to end", async () => {
+  it("auto mode (the default) switches to compact mode when many tools are enabled", async () => {
+    const tools = await listAll(await connect());
+    expect(tools.map((t) => t.name).slice(0, 4)).toEqual([
+      "parspack_search_operations",
+      "parspack_describe_operation",
+      "parspack_call_operation",
+      "parspack_list_products_and_tags",
+    ]);
+    const small = await listAll(await connect({ PARSPACK_PRODUCTS: "ssl" }));
+    expect(small.map((t) => t.name)).toContain("ssl_list_all_ssl_orders");
+  }, 30_000);
+
+  it("compact mode exposes the meta-tools and curated tools, and they work end to end", async () => {
     const client = await connect({ PARSPACK_TOOL_MODE: "compact" });
     const tools = await listAll(client);
-    expect(tools.map((t) => t.name)).toEqual([
+    expect(tools.map((t) => t.name).slice(0, 3)).toEqual([
       "parspack_search_operations",
       "parspack_describe_operation",
       "parspack_call_operation",
     ]);
+    expect(tools.map((t) => t.name)).toContain("parspack_account_overview");
     const search = await client.callTool({ name: "parspack_search_operations", arguments: { query: "snapshot", product: "server" } });
     const found = JSON.parse((search.content as { text: string }[])[0]!.text);
     expect(found.results.map((r: { operation: string }) => r.operation)).toContain("server_list_all_snapshots");

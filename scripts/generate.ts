@@ -23,6 +23,7 @@ import type {
   HttpMethod,
   JsonSchema,
   OperationDef,
+  PaginationDef,
   ParamDef,
   ParamLocation,
   Product,
@@ -46,28 +47,65 @@ export const GROUP_TO_PRODUCT: Record<string, Product> = {
 };
 
 const MAX_NAME = 64;
-const MAX_TOOL_DESCRIPTION = 220;
+/** Hard ceiling for a tool description (the tests check < 600). */
+const MAX_TOOL_DESCRIPTION = 590;
+/** Most of the spec's prose that goes into one tool description. */
+const MAX_DETAIL = 300;
 const MAX_PARAM_DESCRIPTION = 240;
+const MAX_ENUM_IN_DESCRIPTION = 12;
 
 type Dict = Record<string, any>;
 
 // ---------------------------------------------------------------- text helpers
 
+const ENTITIES: Record<string, string> = {
+  nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  laquo: "«",
+  raquo: "»",
+  mdash: "—",
+  ndash: "–",
+  hellip: "…",
+  rarr: "→",
+  larr: "←",
+};
+
+/**
+ * Spec prose -> one clean line: HTML tags and entities, markdown (emphasis,
+ * code, links, headings, list markers, code fences, tables) and whitespace
+ * runs are removed so the model sees plain sentences.
+ */
 export function cleanText(input: unknown): string {
   if (typeof input !== "string") return "";
   return input
+    .replace(/```[a-z]*\n?/gi, " ")
+    // `<name>` inside a code span is a placeholder, not an HTML tag.
+    .replace(/`([^`\n]*)`/g, (_, code: string) => `\`${code.replace(/<([^<>]*)>/g, "{$1}")}\``)
+    // A line break after a heading-like line without punctuation ends a sentence.
+    .replace(/([A-Za-z0-9)])[ \t]*\r?\n(?:[ \t]*\r?\n)*[ \t]*(?=[A-Z])/g, "$1. ")
     .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/(p|li|div|aside|h\d)>/gi, ". ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/\*\*/g, "")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&([a-z]+);/gi, (whole, name: string) => ENTITIES[name.toLowerCase()] ?? whole)
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1") // images
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1") // links
+    .replace(/^\s{0,3}#{1,6}\s+(.*)$/gm, "$1:") // headings
+    .replace(/^\s*\|?\s*:?-{3,}.*$/gm, " ") // table separator rows
+    .replace(/\s*\|\s*/g, " ") // table cells
+    .replace(/^\s*[-*+•]\s+/gm, "") // bullets
+    .replace(/(\*\*|__|~~)/g, "")
+    .replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s).,;:!?]|$)/g, "$1$2") // *emphasis*
+    .replace(/`([^`]*)`/g, "$1")
     .replace(/\s+/g, " ")
     .replace(/\s+([.,;:])/g, "$1")
-    .replace(/([.:])\.+/g, "$1")
+    .replace(/:\s*:/g, ":")
+    .replace(/([.:])(\s*[.:])+/g, "$1")
     .trim();
 }
 
@@ -150,6 +188,21 @@ function exampleSuffix(example: unknown): string {
   return ` Example: ${text}`;
 }
 
+function enumSuffix(values: unknown[], description: string): string {
+  // Skip when the prose already spells out the values.
+  const listed = values.filter((v) => description.includes(String(v))).length;
+  if (values.length > 0 && listed === values.length) return "";
+  const shown = values.slice(0, MAX_ENUM_IN_DESCRIPTION).map(String);
+  const more = values.length > shown.length ? `, … (${values.length} values)` : "";
+  return ` One of: ${shown.join(", ")}${more}.`;
+}
+
+function defaultSuffix(value: unknown, description: string): string {
+  if (value === undefined || value === null || typeof value === "object") return "";
+  if (/\bdefault\b/i.test(description)) return "";
+  return ` Default: ${String(value)}.`;
+}
+
 /** Reduce an OpenAPI schema to the compact JSON Schema subset sent to clients. */
 function sanitizeSchema(doc: Dict, raw: any, fallback: { description?: string; example?: unknown } = {}, depth = 0): JsonSchema {
   const s = resolveRef(doc, raw) ?? {};
@@ -174,10 +227,16 @@ function sanitizeSchema(doc: Dict, raw: any, fallback: { description?: string; e
   const type = mapType(s.type);
   if (type) out.type = type;
 
-  const description = cleanText(s.description) || cleanText(fallback.description);
+  const description = truncate(cleanText(s.description) || cleanText(fallback.description), MAX_PARAM_DESCRIPTION);
   const example = s.example ?? fallback.example;
-  const text = truncate(description, MAX_PARAM_DESCRIPTION) + (Array.isArray(s.enum) ? "" : exampleSuffix(example));
+  const hasEnum = Array.isArray(s.enum) && s.enum.length > 0;
+  let text = description;
+  if (text && !/[.!?…]$/.test(text) && (hasEnum || s.default !== undefined)) text += ".";
+  if (hasEnum) text += enumSuffix(s.enum, description);
+  text += defaultSuffix(s.default, description);
+  if (!hasEnum) text += exampleSuffix(example);
   if (text.trim()) out.description = text.trim();
+  if (s.default !== undefined && s.default !== null && typeof s.default !== "object") out.default = s.default;
 
   if (Array.isArray(s.enum) && s.enum.length > 0) out.enum = s.enum;
   if (typeof s.format === "string") out.format = s.format;
@@ -262,9 +321,125 @@ function securityFor(doc: Dict, op: Dict): SecurityDef[] {
   return out;
 }
 
-function toolDescription(op: Dict, method: HttpMethod, path: string, flags: string[]): string {
-  const summary = cleanText(op.summary).replace(/\.$/, "");
+// ------------------------------------------------------- response / pagination
+
+const ENVELOPE_KEYS = new Set(["success", "status", "message", "code", "links", "meta", "errors", "error_code"]);
+
+/** A small example-shaped value built from a schema, for when the spec has no example. */
+function skeleton(doc: Dict, raw: any, depth = 0): unknown {
+  const s = resolveRef(doc, raw) ?? {};
+  if (s.example !== undefined) return s.example;
+  const all = [s, ...(Array.isArray(s.allOf) ? s.allOf.map((p: any) => resolveRef(doc, p)) : [])];
+  const props: Dict = Object.assign({}, ...all.map((p: Dict) => p?.properties ?? {}));
+  if (Object.keys(props).length > 0 && depth < 3) {
+    return Object.fromEntries(Object.entries(props).map(([k, v]) => [k, skeleton(doc, v, depth + 1)]));
+  }
+  if (s.type === "array" || s.items) return depth < 3 && s.items ? [skeleton(doc, s.items, depth + 1)] : [];
+  if (s.type === "object") return {};
+  return null;
+}
+
+function successBody(doc: Dict, op: Dict): { found: boolean; value?: unknown } {
+  const responses: Dict = op.responses ?? {};
+  const code = ["200", "201", "202"].find((c) => c in responses) ?? Object.keys(responses).find((c) => /^2\d\d$/.test(c));
+  if (!code) return { found: false };
+  if (code === "204") return { found: true };
+  const response = resolveRef(doc, responses[code]) ?? {};
+  const content: Dict = response.content ?? {};
+  const key = Object.keys(content).find((k) => /json/i.test(k)) ?? Object.keys(content)[0];
+  if (!key) return { found: true };
+  const media = content[key] ?? {};
+  let value = media.example;
+  if (value === undefined && media.examples) value = (resolveRef(doc, Object.values<any>(media.examples)[0]) ?? {}).value;
+  const schema = resolveRef(doc, media.schema);
+  if (value === undefined && schema) {
+    const first = Array.isArray(schema.oneOf) ? resolveRef(doc, schema.oneOf[0]) : schema;
+    value = first?.example ?? skeleton(doc, first);
+  }
+  return { found: true, value };
+}
+
+function looksPaginated(value: Dict): boolean {
+  const meta = value.meta ?? {};
+  const links = value.links ?? {};
+  return Boolean(
+    meta.last_page !== undefined ||
+      meta.current_page !== undefined ||
+      links.pages ||
+      typeof links.next === "string" ||
+      value.next_page_url !== undefined ||
+      value.last_page !== undefined,
+  );
+}
+
+const keyList = (obj: Dict, max = 5): string => {
+  const keys = Object.keys(obj);
+  return keys.slice(0, max).join(", ") + (keys.length > max ? ", …" : "");
+};
+
+/** A short phrase describing what a successful call returns. */
+export function describeReturns(value: unknown, method: HttpMethod = "GET"): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (Array.isArray(value)) return "a JSON array";
+  if (typeof value !== "object") return undefined;
+  const obj = value as Dict;
+  const data = obj.data;
+  const paged = (o: Dict): string => (looksPaginated(o) ? " (paginated)" : "");
+  if (Array.isArray(data)) {
+    if (data.length === 0 && method !== "GET") return "a status message";
+    return `a list under \`data\`${paged(obj)}`;
+  }
+  if (data && typeof data === "object") {
+    if (Array.isArray(data.data)) return `a list under \`data.data\`${paged(data)}`;
+    const keys = Object.keys(data);
+    const arrays = keys.filter((k) => Array.isArray(data[k]));
+    if (method === "GET" && arrays.length === 1 && keys.length <= 3) return `a list under \`data.${arrays[0]}\``;
+    return keys.length > 0 ? `an object under \`data\` (${keyList(data)})` : "a status message";
+  }
+  const payload = Object.keys(obj).filter((k) => !ENVELOPE_KEYS.has(k));
+  const arrays = payload.filter((k) => Array.isArray(obj[k]));
+  if (arrays.length === 1 && payload.length === 1) return `a list under \`${arrays[0]}\`${paged(obj)}`;
+  if (payload.length === 1 && obj[payload[0]!] && typeof obj[payload[0]!] === "object") {
+    const inner = obj[payload[0]!] as Dict;
+    return `\`${payload[0]}\` (${keyList(inner)})`;
+  }
+  if (payload.length === 0) return "a status message";
+  return `an object (${keyList(Object.fromEntries(payload.map((k) => [k, obj[k]])))})`;
+}
+
+/**
+ * Page / page-size query arguments of a list operation. A `page` query
+ * parameter marks a paged list; so does a paginated response example (the
+ * SSL order list documents only `per_page`, but answers with Laravel paging,
+ * and unknown GET arguments are passed through as query parameters).
+ */
+function detectPagination(params: ParamDef[], response: unknown): PaginationDef | undefined {
+  const query = params.filter((p) => p.in === "query");
+  const perPage = query.find((p) => ["per_page", "perpage", "page_size", "pageSize"].includes(p.wire));
+  const page = query.find((p) => p.wire === "page");
+  if (page) return { page: page.name, ...(perPage ? { perPage: perPage.name } : {}) };
+  const body = response && typeof response === "object" ? (response as Dict) : undefined;
+  const paged = body && (looksPaginated(body) || (body.data && typeof body.data === "object" && looksPaginated(body.data)));
+  if (paged && perPage) return { page: "page", perPage: perPage.name };
+  return undefined;
+}
+
+function toolDescription(input: {
+  op: Dict;
+  method: HttpMethod;
+  path: string;
+  group: string;
+  tag: string;
+  required: string[];
+  returns?: string;
+  pagination?: PaginationDef;
+  readOnly: boolean;
+  flags: string[];
+}): string {
+  const { op, method, path } = input;
+  const summary = cleanText(op.summary).replace(/\.$/, "") || `${method} ${path}`;
   let detail = cleanText(op.description);
+  let head = summary;
   // Scribe often repeats the summary as the first sentence.
   if (alnum(detail).startsWith(alnum(summary))) {
     let consumed = 0;
@@ -274,10 +449,39 @@ function toolDescription(op: Dict, method: HttpMethod, path: string, flags: stri
       if (/[a-z0-9]/i.test(detail[i]!)) consumed++;
       i++;
     }
-    detail = detail.slice(i).replace(/^[\s.:,-]+/, "");
+    const rest = detail.slice(i);
+    if (/^[a-z0-9]/i.test(rest) || /^\s*[a-z]/.test(rest)) {
+      // "Index access logs for a zone" / "Retrieve an action by ID": the
+      // description continues the summary's sentence, so it replaces it.
+      head = "";
+    } else {
+      detail = rest.replace(/^[\s.:,-]+/, "");
+    }
   }
-  const body = detail ? `${summary}. ${truncate(detail, MAX_TOOL_DESCRIPTION)}` : `${summary}.`;
-  return [body.replace(/([^.…!?])$/, "$1."), ...flags, `[${method} ${path}]`].join(" ");
+  const sentence = (s: string): string => s.replace(/([^.…!?])$/, "$1.");
+  if (head) head = sentence(head);
+  const context = input.tag === input.group ? `${input.group}.` : `${input.group} › ${input.tag}.`;
+  const returns = input.returns ? `Returns ${input.returns}.` : "";
+  const shown = input.required.slice(0, 6);
+  const required = shown.length > 0 ? `Required: ${shown.join(", ")}${input.required.length > shown.length ? ", …" : "."}` : "";
+  const p = input.pagination;
+  const paging = p
+    ? `Paginated (${[p.page, p.perPage].filter(Boolean).join(", ")})${input.readOnly ? "; parspack_list_all fetches every page" : ""}.`
+    : "";
+  const tail = `[${method} ${path}]`;
+
+  const assemble = (parts: string[]): string => parts.filter(Boolean).join(" ");
+  let optional = [returns, required, paging];
+  let fixed = assemble([head, context, ...optional, ...input.flags, tail]);
+  // Drop the least important parts first if a long path or summary leaves no room.
+  while (fixed.length > MAX_TOOL_DESCRIPTION && optional.some(Boolean)) {
+    const last = optional.map(Boolean).lastIndexOf(true);
+    optional = optional.map((v, i) => (i === last ? "" : v));
+    fixed = assemble([head, context, ...optional, ...input.flags, tail]);
+  }
+  const budget = Math.min(MAX_DETAIL, MAX_TOOL_DESCRIPTION - fixed.length - 1);
+  const detailText = detail && budget >= 40 ? sentence(truncate(detail, budget)) : "";
+  return assemble([head, detailText, context, ...optional, ...input.flags, tail]);
 }
 
 export function generate(specPath = resolve(ROOT, SPEC_FILE)): GeneratedCatalog {
@@ -427,7 +631,17 @@ export function generate(specPath = resolve(ROOT, SPEC_FILE)): GeneratedCatalog 
     if (op.deprecated) flags.push("DEPRECATED.");
     if (destructive) flags.push("DESTRUCTIVE.");
     if (billable) flags.push("BILLABLE (spends money).");
-    if (argGate) flags.push("Some action types are destructive or billable.");
+    if (argGate) {
+      const kinds = [argGate.destructive.length > 0 ? "destructive" : "", argGate.billable.length > 0 ? "billable" : ""].filter(Boolean);
+      flags.push(`Some ${argGate.arg} values are ${kinds.join(" or ")}.`);
+    }
+    if (!readOnly && method === "GET") flags.push("Has side effects despite GET.");
+
+    const body = successBody(doc, op);
+    const pagination = method === "GET" ? detectPagination(params, body.value) : undefined;
+    const returns = body.found
+      ? (describeReturns(body.value, method) ?? (body.value === undefined ? "no content" : undefined))
+      : undefined;
 
     return {
       name,
@@ -439,7 +653,20 @@ export function generate(specPath = resolve(ROOT, SPEC_FILE)): GeneratedCatalog 
       path,
       server,
       summary: cleanText(op.summary) || `${method} ${path}`,
-      description: toolDescription(op, method, path, flags),
+      description: toolDescription({
+        op,
+        method,
+        path,
+        group: d.group,
+        tag: d.tag,
+        required,
+        ...(returns ? { returns } : {}),
+        ...(pagination ? { pagination } : {}),
+        readOnly,
+        flags,
+      }),
+      ...(returns ? { returns } : {}),
+      ...(pagination ? { pagination } : {}),
       deprecated: op.deprecated === true,
       security: securityFor(doc, op),
       params,

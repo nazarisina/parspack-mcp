@@ -206,7 +206,7 @@ describe("generation", () => {
     ];
     for (const name of free) expect(op(name).billable, name).toBe(false);
 
-    expect(operations.filter((o) => o.destructive)).toHaveLength(69);
+    expect(operations.filter((o) => o.destructive)).toHaveLength(71);
     expect(operations.filter((o) => o.billable)).toHaveLength(31);
     expect(operations.filter((o) => o.readOnly)).toHaveLength(229);
   });

@@ -1,0 +1,15 @@
+node_modules
+dist
+generated
+coverage
+.git
+.github
+.scratch
+docs
+tests
+*.tgz
+*.log
+.env
+.env.*
+TASK.md
+TASK2.md
