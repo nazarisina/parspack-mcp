@@ -3,6 +3,7 @@
 [![CI](https://github.com/nazarisina/parspack-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/nazarisina/parspack-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
+[![npm](https://img.shields.io/npm/v/parspack-mcp.svg)](https://www.npmjs.com/package/parspack-mcp)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%7C%20Streamable%20HTTP-6f42c1.svg)](https://modelcontextprotocol.io)
 
 **Manage your Parspack Cloud Server, CDN, SSL, Domains, Hosting and PaaS services from Claude, Cursor, VS Code or any other [Model Context Protocol](https://modelcontextprotocol.io) client.**
@@ -45,15 +46,15 @@ Requires Node.js 18 or newer.
 ## Quick start
 
 1. **Create an API token** in the Parspack panel at <https://my.parspack.com> (dashboard → **Generate API token**) and grant it the permissions you need. Details: [Getting started](docs/en/getting-started.md).
-2. **Add the server to your client.** The command is `npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz`, with your token in `PARSPACK_API_TOKEN`. See [Client setup](#client-setup) below.
+2. **Add the server to your client.** The command is `npx -y parspack-mcp`, with your token in `PARSPACK_API_TOKEN`. See [Client setup](#client-setup) below.
 3. **Ask something**, for example *"Give me an overview of my Parspack account"* or *"Which of my domains expire in the next 60 days?"*
 
-> The package is not on npm yet, so install it straight from GitHub with `npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz`. This URL always points to the latest GitHub release, a prebuilt package, so nothing is compiled on your machine and no git or SSH key is needed. Once it is published, `npx -y parspack-mcp` will work as well.
+> Published on npm as [`parspack-mcp`](https://www.npmjs.com/package/parspack-mcp). If npm is unreachable for you, the same prebuilt package is attached to every GitHub release: `npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz`.
 
 Start read-only while you explore:
 
 ```bash
-claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=true -- npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
+claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=true -- npx -y parspack-mcp
 ```
 
 ## Client setup
@@ -69,7 +70,7 @@ Edit `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/
   "mcpServers": {
     "parspack": {
       "command": "npx",
-      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
+      "args": ["-y", "parspack-mcp"],
       "env": {
         "PARSPACK_API_TOKEN": "your-token"
       }
@@ -81,13 +82,13 @@ Edit `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/
 ### Claude Code
 
 ```bash
-claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -- npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
+claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -- npx -y parspack-mcp
 
 # only CDN and Cloud Server, available in every project:
 claude mcp add parspack --scope user \
   -e PARSPACK_API_TOKEN=your-token \
   -e PARSPACK_PRODUCTS=cdn,server \
-  -- npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
+  -- npx -y parspack-mcp
 ```
 
 ### Cursor
@@ -99,7 +100,7 @@ claude mcp add parspack --scope user \
   "mcpServers": {
     "parspack": {
       "command": "npx",
-      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
+      "args": ["-y", "parspack-mcp"],
       "env": { "PARSPACK_API_TOKEN": "your-token" }
     }
   }
@@ -119,7 +120,7 @@ claude mcp add parspack --scope user \
     "parspack": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
+      "args": ["-y", "parspack-mcp"],
       "env": { "PARSPACK_API_TOKEN": "${input:parspack-token}" }
     }
   }
@@ -135,7 +136,7 @@ claude mcp add parspack --scope user \
   "mcpServers": {
     "parspack": {
       "command": "npx",
-      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
+      "args": ["-y", "parspack-mcp"],
       "env": { "PARSPACK_API_TOKEN": "your-token" }
     }
   }
@@ -144,9 +145,9 @@ claude mcp add parspack --scope user \
 
 ### Other MCP clients
 
-- **stdio** (most clients): command `npx`, arguments `-y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz`, environment `PARSPACK_API_TOKEN=…`.
-- **Streamable HTTP**: run `npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz --http` and point the client at `http://127.0.0.1:3000/mcp`. Read [Docker and HTTP](#docker-and-http) and the [security notes](docs/en/configuration.md#http-transport) first.
-- **Windows:** if your client cannot start `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"]`.
+- **stdio** (most clients): command `npx`, arguments `-y parspack-mcp`, environment `PARSPACK_API_TOKEN=…`.
+- **Streamable HTTP**: run `npx -y parspack-mcp --http` and point the client at `http://127.0.0.1:3000/mcp`. Read [Docker and HTTP](#docker-and-http) and the [security notes](docs/en/configuration.md#http-transport) first.
+- **Windows:** if your client cannot start `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "parspack-mcp"]`.
 
 ## Safety at a glance
 

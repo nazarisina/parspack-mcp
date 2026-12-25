@@ -9,8 +9,8 @@ Start by turning on debug logging: set `PARSPACK_DEBUG=true` and look at your cl
 | Symptom | Cause and fix |
 |---|---|
 | `spawn npx ENOENT` | Node.js is not on the PATH the client sees. Install Node.js 18+ (20 or newer recommended) and restart the client. On macOS GUI apps, use the absolute path to `npx` (`which npx`). |
-| Windows: server never connects | Some clients cannot start `npx` directly on Windows. Use `"command": "cmd", "args": ["/c", "npx", "-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"]`. |
-| First start takes a minute or times out | npx downloads the package on first run. Wait and retry, or install once globally: `npm install -g https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz`, then use `"command": "parspack-mcp"`. |
+| Windows: server never connects | Some clients cannot start `npx` directly on Windows. Use `"command": "cmd", "args": ["/c", "npx", "-y", "parspack-mcp"]`. |
+| First start takes a minute or times out | npx downloads the package on first run. Wait and retry, or install once globally: `npm install -g parspack-mcp`, then use `"command": "parspack-mcp"`. |
 | `npx github:nazarisina/parspack-mcp` fails with `Permission denied (publickey)` | npm tries SSH for `github:` shorthands. Use the release URL above instead, which needs no git or SSH. To build from source, clone the repo and run `npm install && npm run build`, then point your client at `node /path/to/parspack-mcp/dist/index.js`. |
 | `Configuration error: …` on stderr | An environment variable has an invalid value (for example `PARSPACK_PRODUCTS=vps`, `PARSPACK_TOOL_MODE=small`, `PARSPACK_HTTP_PORT=abc`). The message names the variable and the valid values; see [configuration](configuration.md). |
 | Only about 10 tools appear | That is compact mode, chosen automatically when many operations are enabled. It is expected; see [tool modes](tool-modes.md). Set `PARSPACK_TOOL_MODE=full` or limit `PARSPACK_PRODUCTS` if you want one tool per operation. |

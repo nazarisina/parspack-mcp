@@ -5,6 +5,7 @@
 [![CI](https://github.com/nazarisina/parspack-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/nazarisina/parspack-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
+[![npm](https://img.shields.io/npm/v/parspack-mcp.svg)](https://www.npmjs.com/package/parspack-mcp)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%7C%20Streamable%20HTTP-6f42c1.svg)](https://modelcontextprotocol.io)
 
 **سرور ابری، CDN، SSL، دامنه، هاست و PaaS پارس‌پک را مستقیم از Claude، Cursor، VS Code یا هر کلاینت دیگری که از [Model Context Protocol](https://modelcontextprotocol.io) پشتیبانی می‌کند مدیریت کنید.**
@@ -51,10 +52,10 @@
 ## شروع سریع
 
 1. **یک توکن API بسازید**: در پنل پارس‌پک به آدرس <https://my.parspack.com> (داشبورد ← **Generate API token**) و دسترسی‌های لازم را به آن بدهید. جزئیات: [شروع به کار](docs/fa/getting-started.md).
-2. **سرور را به کلاینت خود اضافه کنید.** دستور اجرا `npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz` است و توکن در `PARSPACK_API_TOKEN` قرار می‌گیرد. بخش [راه‌اندازی کلاینت](#client-setup) را در ادامه ببینید.
+2. **سرور را به کلاینت خود اضافه کنید.** دستور اجرا `npx -y parspack-mcp` است و توکن در `PARSPACK_API_TOKEN` قرار می‌گیرد. بخش [راه‌اندازی کلاینت](#client-setup) را در ادامه ببینید.
 3. **یک سؤال بپرسید**، مثلاً *«یک نمای کلی از حساب پارس‌پک من بده»* یا *«کدام دامنه‌هایم در ۶۰ روز آینده منقضی می‌شوند؟»*
 
-> این پکیج هنوز روی npm منتشر نشده، پس آن را مستقیم از GitHub با `npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz` نصب کنید. این آدرس همیشه به آخرین نسخهٔ منتشرشده (release) در GitHub اشاره می‌کند. پکیج از قبل build شده است، پس روی سیستم شما چیزی کامپایل نمی‌شود و به git یا کلید SSH هم نیازی نیست. بعد از انتشار، `npx -y parspack-mcp` هم کار خواهد کرد.
+> این پکیج با نام [`parspack-mcp`](https://www.npmjs.com/package/parspack-mcp) روی npm منتشر شده است. اگر به npm دسترسی ندارید، همین پکیج از قبل build‌شده به هر release در GitHub هم پیوست شده است: `npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz`
 
 تا وقتی در حال آشنایی هستید، در حالت فقط‌خواندنی شروع کنید:
 
@@ -63,7 +64,7 @@
 <div dir="ltr">
 
 ```bash
-claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=true -- npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
+claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=true -- npx -y parspack-mcp
 ```
 
 </div>
@@ -89,7 +90,7 @@ claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=t
   "mcpServers": {
     "parspack": {
       "command": "npx",
-      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
+      "args": ["-y", "parspack-mcp"],
       "env": {
         "PARSPACK_API_TOKEN": "your-token"
       }
@@ -109,13 +110,13 @@ claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=t
 <div dir="ltr">
 
 ```bash
-claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -- npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
+claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -- npx -y parspack-mcp
 
 # only CDN and Cloud Server, available in every project:
 claude mcp add parspack --scope user \
   -e PARSPACK_API_TOKEN=your-token \
   -e PARSPACK_PRODUCTS=cdn,server \
-  -- npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
+  -- npx -y parspack-mcp
 ```
 
 </div>
@@ -137,7 +138,7 @@ claude mcp add parspack --scope user \
   "mcpServers": {
     "parspack": {
       "command": "npx",
-      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
+      "args": ["-y", "parspack-mcp"],
       "env": { "PARSPACK_API_TOKEN": "your-token" }
     }
   }
@@ -165,7 +166,7 @@ claude mcp add parspack --scope user \
     "parspack": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
+      "args": ["-y", "parspack-mcp"],
       "env": { "PARSPACK_API_TOKEN": "${input:parspack-token}" }
     }
   }
@@ -189,7 +190,7 @@ claude mcp add parspack --scope user \
   "mcpServers": {
     "parspack": {
       "command": "npx",
-      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
+      "args": ["-y", "parspack-mcp"],
       "env": { "PARSPACK_API_TOKEN": "your-token" }
     }
   }
@@ -202,9 +203,9 @@ claude mcp add parspack --scope user \
 
 ### سایر کلاینت‌های MCP
 
-- **stdio** (بیشتر کلاینت‌ها): دستور `npx`، آرگومان‌ها `-y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz`، متغیر محیطی `PARSPACK_API_TOKEN=…`.
-- **Streamable HTTP**: دستور `npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz --http` را اجرا کنید و کلاینت را به `http://127.0.0.1:3000/mcp` وصل کنید. قبلش حتماً بخش [Docker و HTTP](#docker-and-http) و [نکات امنیتی](docs/fa/configuration.md#http-transport) را بخوانید.
-- **ویندوز:** اگر کلاینت‌تان نمی‌تواند `npx` را اجرا کند، از `"command": "cmd"` همراه با `"args": ["/c", "npx", "-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"]` استفاده کنید.
+- **stdio** (بیشتر کلاینت‌ها): دستور `npx`، آرگومان‌ها `-y parspack-mcp`، متغیر محیطی `PARSPACK_API_TOKEN=…`.
+- **Streamable HTTP**: دستور `npx -y parspack-mcp --http` را اجرا کنید و کلاینت را به `http://127.0.0.1:3000/mcp` وصل کنید. قبلش حتماً بخش [Docker و HTTP](#docker-and-http) و [نکات امنیتی](docs/fa/configuration.md#http-transport) را بخوانید.
+- **ویندوز:** اگر کلاینت‌تان نمی‌تواند `npx` را اجرا کند، از `"command": "cmd"` همراه با `"args": ["/c", "npx", "-y", "parspack-mcp"]` استفاده کنید.
 
 <a id="safety-at-a-glance"></a>
 
