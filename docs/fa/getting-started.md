@@ -39,14 +39,14 @@
 <div dir="ltr">
 
 ```bash
-npx -y github:nazarisina/parspack-mcp
+npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
 ```
 
 </div>
 
 <div dir="rtl">
 
-این پکیج هنوز روی npm منتشر نشده، به همین دلیل `npx` آن را از GitHub نصب می‌کند. اولین اجرا کمی بیشتر طول می‌کشد، چون npm مخزن را clone و کامپایل می‌کند. بعد از انتشار پکیج، `npx -y parspack-mcp` هم کار خواهد کرد.
+این پکیج هنوز روی npm منتشر نشده، به همین دلیل `npx` نسخهٔ از قبل build‌شده را از آخرین release در GitHub نصب می‌کند. به git، کلید SSH یا build نیازی نیست. بعد از انتشار پکیج، `npx -y parspack-mcp` هم کار خواهد کرد.
 
 **Claude Code** (با یک دستور):
 
@@ -55,7 +55,7 @@ npx -y github:nazarisina/parspack-mcp
 <div dir="ltr">
 
 ```bash
-claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=true -- npx -y github:nazarisina/parspack-mcp
+claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=true -- npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
 ```
 
 </div>
@@ -73,7 +73,7 @@ claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=t
   "mcpServers": {
     "parspack": {
       "command": "npx",
-      "args": ["-y", "github:nazarisina/parspack-mcp"],
+      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
       "env": {
         "PARSPACK_API_TOKEN": "your-token",
         "PARSPACK_READ_ONLY": "true"

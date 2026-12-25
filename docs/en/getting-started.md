@@ -33,15 +33,15 @@ Tips:
 The command is always the same:
 
 ```bash
-npx -y github:nazarisina/parspack-mcp
+npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
 ```
 
-The package is not on npm yet, so `npx` installs it from GitHub. The first start takes a little longer while npm clones the repository and compiles it. Once the package is published, `npx -y parspack-mcp` will work too.
+The package is not on npm yet, so `npx` installs the prebuilt package from the latest GitHub release. No git, SSH key or build step is needed. Once the package is published, `npx -y parspack-mcp` will work too.
 
 **Claude Code** (one command):
 
 ```bash
-claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=true -- npx -y github:nazarisina/parspack-mcp
+claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=true -- npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz
 ```
 
 **Claude Desktop, Cursor, Windsurf** (JSON config):
@@ -51,7 +51,7 @@ claude mcp add parspack -e PARSPACK_API_TOKEN=your-token -e PARSPACK_READ_ONLY=t
   "mcpServers": {
     "parspack": {
       "command": "npx",
-      "args": ["-y", "github:nazarisina/parspack-mcp"],
+      "args": ["-y", "https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz"],
       "env": {
         "PARSPACK_API_TOKEN": "your-token",
         "PARSPACK_READ_ONLY": "true"

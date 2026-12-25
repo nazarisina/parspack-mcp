@@ -106,7 +106,7 @@
 <div dir="ltr">
 
 ```bash
-npx -y github:nazarisina/parspack-mcp --http --port 3000
+npx -y https://github.com/nazarisina/parspack-mcp/releases/latest/download/parspack-mcp.tgz --http --port 3000
 # MCP endpoint: http://127.0.0.1:3000/mcp   health check: GET /healthz
 ```
 
