@@ -1,6 +1,6 @@
 {
   "name": "parspack-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Unofficial MCP server for the Parspack public APIs (Cloud Server, CDN, SSL, Domains, Hosting, PaaS). Spec-driven: one tool per API operation.",
   "license": "MIT",
   "author": "parspack-mcp contributors",

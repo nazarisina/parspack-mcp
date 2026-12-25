@@ -313,8 +313,13 @@ export function statusHint(op: OperationDef, status: number, body: unknown, retr
       return "Bad request: check the argument names and types against the tool's input schema.";
     case 401:
       return `Authentication failed: the token is missing, invalid or expired. Check PARSPACK_API_TOKEN (or PARSPACK_${P}_TOKEN) and create a new token in the Parspack panel if needed.`;
-    case 403:
+    case 403: {
+      const msg = body && typeof body === "object" ? String((body as Record<string, unknown>).message ?? "") : "";
+      if (op.product === "cdn" && /hasn'?t access to this action/i.test(msg)) {
+        return "Not available on this zone's CDN plan: Parspack reports the service has no access to this feature (common on the free plan for logs, ModSecurity and antivirus). Upgrade the zone's plan in the Parspack panel to use it; this is not a token problem.";
+      }
       return `Permission denied: the token lacks the permission for this endpoint, the ${op.product} product is not active on this account, or the request IP is not on the token's allowlist. Enable the permission for this route in the Parspack panel.`;
+    }
     case 404:
       return "Not found: an id or name in the path does not exist or belongs to another account. List the resources first (for example with a list operation or parspack_find_vm / parspack_find_zone) and use an id from the result.";
     case 405:

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-25
+
+### Changed
+- Clearer error hint when a CDN feature is not included in the zone's plan (Parspack replies 403 "service hasn't access to this action"), instead of suggesting a token problem.
+- Verified against the live Parspack API (Cloud Server, CDN, SSL read-only endpoints).
+
 ## [0.1.0] - unreleased
 
 First release.
