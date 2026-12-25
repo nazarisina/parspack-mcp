@@ -28,4 +28,4 @@ jobs:
         run: |
           v=$(node -p "require('./package.json').version")
           [ "${GITHUB_REF_NAME#v}" = "$v" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json $v"; exit 1; }
-      - run: npm publish --access public --provenance --ignore-scripts
+      - run: npm -v && npm publish --access public --provenance --ignore-scripts --loglevel verbose
