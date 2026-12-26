@@ -1,0 +1,21 @@
+{
+  "name": "@parspack/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared core of parspack-mcp and parspack-cli: OpenAPI spec, generator, operation catalog, classification, gating, HTTP client, search and curated logic. Not published: bundled into each package.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./generate": "./scripts/generate.ts",
+    "./operations.json": "./generated/operations.json",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "generate": "tsx scripts/generate.ts",
+    "stats": "tsx scripts/generate.ts --stats",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run generate && npm run typecheck",
+    "test": "vitest run"
+  }
+}

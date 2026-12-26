@@ -1,19 +1,70 @@
 name: Publish to npm
 
-# Publishes when a GitHub release is published, using npm Trusted Publishing (OIDC).
-# No npm token is stored in the repo. The trusted publisher is configured once on npmjs.com:
-# package settings -> Trusted Publisher -> GitHub Actions, repo nazarisina/parspack-mcp, workflow publish.yml.
+# Publishes when a GitHub release is published, using npm Trusted Publishing (OIDC) with provenance.
+# No npm token is stored in the repository. Each package has a trusted publisher configured once on
+# npmjs.com: package settings -> Trusted Publisher -> GitHub Actions, repository nazarisina/parspack-mcp,
+# workflow publish.yml.
+#
+# Release tags:
+#   mcp-vX.Y.Z  -> parspack-mcp (packages/mcp)
+#   vX.Y.Z      -> parspack-mcp (kept for the existing release history)
+#   cli-vX.Y.Z  -> parspack-cli (packages/cli), plus standalone binaries attached to the release
+#
+# setup-node deliberately has no registry-url: with one, it writes an .npmrc with a placeholder
+# token that takes precedence over OIDC.
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      package:
+        description: Package to publish (the version comes from its package.json)
+        required: true
+        type: choice
+        options: [parspack-mcp, parspack-cli]
 
 permissions:
   contents: read
   id-token: write
 
 jobs:
+  route:
+    name: Pick the package from the tag
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.pick.outputs.package }}
+      dir: ${{ steps.pick.outputs.dir }}
+      version: ${{ steps.pick.outputs.version }}
+    steps:
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          INPUT: ${{ inputs.package }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            pkg="$INPUT"; version=""
+          else
+            case "$TAG" in
+              cli-v*) pkg=parspack-cli; version="${TAG#cli-v}" ;;
+              mcp-v*) pkg=parspack-mcp; version="${TAG#mcp-v}" ;;
+              v*)     pkg=parspack-mcp; version="${TAG#v}" ;;
+              *) echo "Tag $TAG is not mcp-vX.Y.Z, cli-vX.Y.Z or vX.Y.Z"; exit 1 ;;
+            esac
+          fi
+          case "$pkg" in
+            parspack-mcp) dir=packages/mcp ;;
+            parspack-cli) dir=packages/cli ;;
+            *) echo "Unknown package $pkg"; exit 1 ;;
+          esac
+          echo "package=$pkg" >> "$GITHUB_OUTPUT"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Publishing $pkg from $dir ${version:+(tag version $version)}"
+
   publish:
+    name: npm publish ${{ needs.route.outputs.package }}
+    needs: route
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,10 +73,47 @@ jobs:
           node-version: 24
       - run: npm install -g npm@latest
       - run: npm ci
+      - run: npm run build
       - run: npm test
-      - name: Check tag matches package version
-        if: github.event_name == 'release'
+      - run: npm run docs:check
+      - name: Check the tag matches the package version
+        if: needs.route.outputs.version != ''
+        env:
+          DIR: ${{ needs.route.outputs.dir }}
+          TAG_VERSION: ${{ needs.route.outputs.version }}
         run: |
-          v=$(node -p "require('./package.json').version")
-          [ "${GITHUB_REF_NAME#v}" = "$v" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json $v"; exit 1; }
-      - run: npm -v && npm publish --access public --provenance --ignore-scripts --loglevel verbose
+          v=$(node -p "require('./$DIR/package.json').version")
+          [ "$TAG_VERSION" = "$v" ] || { echo "Tag version $TAG_VERSION does not match $DIR/package.json $v"; exit 1; }
+      - name: Publish with provenance (OIDC)
+        env:
+          PKG: ${{ needs.route.outputs.package }}
+        # Built and tested above; --ignore-scripts skips the prepublishOnly rebuild.
+        run: npm -v && npm publish -w "$PKG" --access public --provenance --ignore-scripts
+
+  binaries:
+    name: CLI binaries for the release
+    needs: [route, publish]
+    if: needs.route.outputs.package == 'parspack-cli' && github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2 # pinned for binary size; keep in sync with BUN_VERSION in packages/cli/scripts/build-binaries.mjs
+      - run: npm ci
+      - run: npm run build -w parspack-cli
+      - name: Build all targets (smoke-tests linux-x64)
+        run: npm run build:binaries -w parspack-cli -- --smoke
+      - name: Upload binaries and SHA256SUMS to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd packages/cli/binaries
+          cat SHA256SUMS
+          gh release upload "$TAG" parspack-* SHA256SUMS --clobber

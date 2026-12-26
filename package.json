@@ -1,58 +1,28 @@
 {
-  "name": "parspack-mcp",
-  "version": "0.1.1",
-  "description": "Unofficial MCP server for the Parspack public APIs (Cloud Server, CDN, SSL, Domains, Hosting, PaaS). Spec-driven: one tool per API operation.",
+  "name": "parspack-monorepo",
+  "private": true,
+  "description": "Unofficial Parspack tooling: parspack-mcp (MCP server) and parspack-cli (command-line client), built on a shared private core.",
   "license": "MIT",
-  "author": "parspack-mcp contributors",
   "type": "module",
-  "bin": {
-    "parspack-mcp": "dist/index.js"
-  },
-  "main": "dist/index.js",
-  "files": [
-    "dist",
-    "generated",
-    "specs",
-    "docs",
-    "README.md",
-    "README.fa.md",
-    "CHANGELOG.md",
-    "SECURITY.md",
-    "LICENSE"
+  "workspaces": [
+    "packages/core",
+    "packages/mcp",
+    "packages/cli"
   ],
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "generate": "tsx scripts/generate.ts",
-    "stats": "tsx scripts/generate.ts --stats",
-    "build": "npm run generate && tsc -p tsconfig.json",
-    "docs": "tsx scripts/docs.ts",
-    "docs:check": "tsx scripts/docs.ts --check",
+    "build": "npm run build --workspaces",
     "pretest": "npm run build",
-    "test": "vitest run",
-    "start": "node dist/index.js",
-    "start:http": "node dist/index.js --http",
-    "prepublishOnly": "npm test",
-    "prepare": "npm run build"
-  },
-  "keywords": [
-    "mcp",
-    "model-context-protocol",
-    "parspack",
-    "cloud",
-    "cdn",
-    "ssl",
-    "domains",
-    "hosting",
-    "paas",
-    "claude"
-  ],
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.3"
+    "test": "npm run test --workspaces",
+    "docs": "npm run docs --workspaces --if-present",
+    "docs:check": "npm run docs:check --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
@@ -61,9 +31,5 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nazarisina/parspack-mcp.git"
-  },
-  "homepage": "https://github.com/nazarisina/parspack-mcp#readme",
-  "bugs": {
-    "url": "https://github.com/nazarisina/parspack-mcp/issues"
   }
 }
