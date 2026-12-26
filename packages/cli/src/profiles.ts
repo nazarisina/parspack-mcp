@@ -53,9 +53,16 @@ export function readConfig(path: string): StoredConfig {
   const obj = (parsed && typeof parsed === "object" ? parsed : {}) as Partial<StoredConfig>;
   const profiles: Record<string, Profile> = {};
   for (const [name, value] of Object.entries(obj.profiles ?? {})) {
+    // "__proto__" would replace the prototype of `profiles` (every name would inherit its token).
+    if (name === "__proto__") continue;
     if (value && typeof value === "object" && typeof (value as Profile).token === "string") profiles[name] = value as Profile;
   }
   return { ...(typeof obj.active === "string" ? { active: obj.active } : {}), profiles };
+}
+
+/** The saved profile with this name (own entries only: "constructor" or "toString" are not profiles). */
+export function getProfile(stored: StoredConfig, name: string): Profile | undefined {
+  return Object.hasOwn(stored.profiles, name) ? stored.profiles[name] : undefined;
 }
 
 /** Write atomically with owner-only permissions (0600; the directory 0700). */
@@ -101,7 +108,7 @@ export function resolveToken(input: { flag?: string; env: Io["env"]; stored: Sto
   if (flag) return { token: flag, source: "flag" };
   const env = clean(input.env.PARSPACK_API_TOKEN);
   if (env) return { token: env, source: "env" };
-  const stored = clean(input.stored.profiles[input.profile]?.token);
+  const stored = clean(getProfile(input.stored, input.profile)?.token);
   if (stored) return { token: stored, source: "profile", profile: input.profile };
   return undefined;
 }

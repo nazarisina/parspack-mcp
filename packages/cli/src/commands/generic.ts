@@ -34,6 +34,32 @@ function typeOf(schema: JsonSchema | undefined): string {
   return t;
 }
 
+export const OVERVIEW_DISABLED = "product disabled (--products / PARSPACK_PRODUCTS)";
+
+/** A short table cell for a failed overview probe; the full message is in -o json / yaml and --debug. */
+export function overviewErrorCell(r: { http_status?: number; error?: string }): string {
+  const status = r.http_status;
+  const error = String(r.error ?? "");
+  if (/is larger than \d+ bytes/.test(error)) return "response too large";
+  if (status !== undefined && status >= 300 && status < 400) return `redirect (${status})`;
+  switch (status) {
+    case 401:
+      return "unauthorized (401)";
+    case 403:
+      return /CDN plan|hasn'?t access to this action/i.test(error) ? "plan limit (403)" : "no access (403)";
+    case 404:
+      return "not found (404)";
+    case 429:
+      return "rate limited (429)";
+    case undefined:
+    case 0:
+      if (/did not answer in time|timed? ?out/i.test(error)) return "timeout";
+      return /network|ECONN|ENOTFOUND|EAI_AGAIN|DNS|fetch failed|socket/i.test(error) ? "unreachable" : "error";
+    default:
+      return `error ${status}`;
+  }
+}
+
 /** Wait for a VM action started by a call (--wait). */
 export async function waitForVmAction(rt: Runtime, vmId: string | undefined, body: unknown, timeoutSeconds = 600): Promise<Record<string, any> | undefined> {
   const actionId = isObj(body) && isObj(body.action) ? body.action.id : undefined;
@@ -64,21 +90,25 @@ export function registerGeneric(cli: CliContext, program: Command): void {
     .action(
       action(cli, async (rt, _args, opts) => {
         const maxItems = int(opts.maxItems, "--max-items", { min: 0, max: 500 });
-        const result = rt.outcome(await accountOverview(rt.ctx, { maxItems }));
+        const result = rt.outcome(await accountOverview(rt.ctx, { maxItems, disabledReason: OVERVIEW_DISABLED }));
         if (rt.format !== "table" || rt.opts.query) {
           rt.print(result);
           return;
         }
+        const failed = PRODUCTS.filter((p) => result.products[p]?.status === "error");
+        // Full messages stay in -o json / yaml; --debug also prints them here, on stderr.
+        if (rt.opts.debug) for (const p of failed) rt.info(`${PRODUCT_NAMES[p]}: ${result.products[p].error ?? "error"}${result.products[p].note ? `\n${result.products[p].note}` : ""}`);
         const rows = PRODUCTS.filter((p) => result.products[p]).map((p) => {
           const r = result.products[p];
           const names = Array.isArray(r.items) ? r.items.map((i: any) => i.name ?? i.domain ?? i.id).filter(Boolean) : [];
           return {
             product: PRODUCT_NAMES[p],
-            status: r.status === "ok" ? rt.colors.green("ok") : r.status === "error" ? rt.colors.red(`error${r.http_status ? ` ${r.http_status}` : ""}`) : r.status,
+            status: r.status === "ok" ? rt.colors.green("ok") : r.status === "error" ? rt.colors.red(overviewErrorCell(r)) : r.status,
             count: r.count ?? "",
-            details: r.status === "error" ? String(r.error ?? "").split(". Hint:")[0] : r.reason ?? names.join(", "),
+            details: r.status === "error" ? "" : r.reason ?? names.join(", "),
           };
         });
+        if (failed.length > 0 && !rt.opts.debug) rt.info(rt.colors.dim("Some products failed: see the details with -o json (or --debug)."));
         rt.print(rows, {
           columns: [
             { header: "PRODUCT", get: "product" },

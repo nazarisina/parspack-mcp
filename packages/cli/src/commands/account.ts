@@ -3,7 +3,7 @@ import { callApi, loadConfig, operationsByName, PRODUCTS, PROBES, type Env, type
 import type { Command } from "commander";
 import { authError, CliError, EXIT, usageError } from "../errors.js";
 import type { Io } from "../io.js";
-import { maskToken, validateProfileName, writeConfig } from "../profiles.js";
+import { getProfile, maskToken, validateProfileName, writeConfig } from "../profiles.js";
 import { ask, readLine } from "../prompt.js";
 import type { Runtime } from "../runtime.js";
 import { USER_AGENT } from "../version.js";
@@ -106,7 +106,7 @@ export function registerAccount(cli: CliContext, program: Command): void {
     action(cli, async (rt) => {
       const stored = rt.stored;
       const profile = rt.profileName;
-      if (!stored.profiles[profile]) throw usageError(`No saved profile "${profile}".`, "List profiles with `parspack profiles list`.");
+      if (!getProfile(stored, profile)) throw usageError(`No saved profile "${profile}".`, "List profiles with `parspack profiles list`.");
       delete stored.profiles[profile];
       if (stored.active === profile) {
         const next = Object.keys(stored.profiles)[0];
@@ -146,7 +146,7 @@ export function registerAccount(cli: CliContext, program: Command): void {
   sub(cli, profiles, "use <name>", "Make a profile the active one", ["parspack profiles use work"]).action(
     action(cli, async (rt, [name]) => {
       const stored = rt.stored;
-      if (!stored.profiles[name]) throw usageError(`No saved profile "${name}".`, "List profiles with `parspack profiles list`.");
+      if (!getProfile(stored, name)) throw usageError(`No saved profile "${name}".`, "List profiles with `parspack profiles list`.");
       stored.active = name;
       writeConfig(rt.configFile, stored);
       if (rt.format === "table") rt.io.stdout.write(`${rt.colors.green("✓")} Active profile: ${name}\n`);
@@ -156,7 +156,7 @@ export function registerAccount(cli: CliContext, program: Command): void {
   sub(cli, profiles, "remove <name>", "Delete a saved profile", ["parspack profiles remove old"]).action(
     action(cli, async (rt, [name]) => {
       const stored = rt.stored;
-      if (!stored.profiles[name]) throw usageError(`No saved profile "${name}".`);
+      if (!getProfile(stored, name)) throw usageError(`No saved profile "${name}".`);
       delete stored.profiles[name];
       if (stored.active === name) {
         const next = Object.keys(stored.profiles)[0];

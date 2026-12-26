@@ -32,7 +32,7 @@ Every error the assistant sees includes the operation, HTTP status, method and U
 
 ## Responses are cut off
 
-Large responses are truncated at `PARSPACK_MAX_RESPONSE_CHARS` (default 50,000) with a note. Use filters or `per_page`, ask for one page at a time, or raise the limit. `parspack_list_all` returns the merged items and tells you how to continue if it stops at `max_pages`.
+Large responses are truncated at `PARSPACK_MAX_RESPONSE_CHARS` (default 200,000) with a note. Use filters or `per_page`, ask for one page at a time, or raise the limit. `parspack_list_all` returns the merged items and tells you how to continue if it stops at `max_pages`.
 
 ## Persian vs English messages
 

@@ -19,6 +19,12 @@ export interface Config {
   timeoutMs: number;
   lang: string;
   maxResponseChars: number;
+  /**
+   * Largest response body read from the API, in bytes (PARSPACK_MAX_RESPONSE_BYTES).
+   * Bigger bodies are abandoned with an error instead of being buffered in memory.
+   * Optional for configs built by hand; DEFAULT_MAX_RESPONSE_BYTES applies.
+   */
+  maxResponseBytes?: number;
   dryRun: DryRunMode;
   debug: boolean;
   /** Retries for idempotent requests on 429/502/503/504. */
@@ -36,7 +42,7 @@ export interface Config {
    * are blocked whatever the other settings say.
    */
   denyOperations: string[];
-  /** User-Agent sent with every request, e.g. "parspack-mcp/0.1.2". */
+  /** User-Agent sent with every request, e.g. "parspack-mcp/0.1.3". */
   userAgent: string;
   /** Environment used to resolve tokens and base URLs at call time. */
   env: Env;
@@ -49,6 +55,7 @@ export interface LoadConfigOptions {
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_RESPONSE_CHARS = 200_000;
+export const DEFAULT_MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
 export const DEFAULT_AUTO_MAX_TOOLS = 100;
 export const DEFAULT_MAX_RETRIES = 3;
 export const DEFAULT_RETRY_BASE_MS = 500;
@@ -156,6 +163,7 @@ export function loadConfig(env: Env = process.env, options: LoadConfigOptions = 
     timeoutMs: positiveInt(env, "PARSPACK_TIMEOUT_MS", DEFAULT_TIMEOUT_MS),
     lang: env.PARSPACK_LANG?.trim() || "en",
     maxResponseChars: positiveInt(env, "PARSPACK_MAX_RESPONSE_CHARS", DEFAULT_MAX_RESPONSE_CHARS),
+    maxResponseBytes: positiveInt(env, "PARSPACK_MAX_RESPONSE_BYTES", DEFAULT_MAX_RESPONSE_BYTES),
     dryRun: dryRun(env),
     debug: flag(env, "PARSPACK_DEBUG"),
     maxRetries: integer(env, "PARSPACK_MAX_RETRIES", DEFAULT_MAX_RETRIES, 0, 10),

@@ -10,7 +10,7 @@ import {
   McpError,
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { debug, loadOperations, type Config, type OperationDef, type ResolvedToolMode } from "@parspack/core";
+import { debug, loadOperations, redact, secretsFromEnv, type Config, type OperationDef, type ResolvedToolMode } from "@parspack/core";
 import { availablePrompts } from "./prompts.js";
 import { listResources, listResourceTemplates, readResource, ResourceNotFound } from "./resources.js";
 import { CALL_TOOL, createToolset, DESCRIBE_TOOL, PRODUCTS_TOOL, SEARCH_TOOL, type Toolset, type ToolsetOptions } from "./tools.js";
@@ -73,7 +73,7 @@ export function createServer(
       return result;
     } catch (error) {
       // Never let an unexpected error (or its stack) reach the client verbatim.
-      const message = error instanceof Error ? error.message : String(error);
+      const message = redact(error instanceof Error ? error.message : String(error), secretsFromEnv(config.env));
       debug(config, `tool ${request.params.name} threw: ${error instanceof Error ? (error.stack ?? message) : message}`);
       return { content: [{ type: "text", text: `Internal error: ${message}` }], isError: true };
     }

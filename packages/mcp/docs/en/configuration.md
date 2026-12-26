@@ -61,6 +61,7 @@ See [Tool modes](tool-modes.md).
 | `PARSPACK_RETRY_BASE_MS` | `500` | Base delay of the exponential backoff, in milliseconds. |
 | `PARSPACK_RETRY_MAX_DELAY_MS` | `30000` | Longest wait between attempts. A `Retry-After` longer than this is not waited for; the error is returned with the hint instead. |
 | `PARSPACK_MAX_RESPONSE_CHARS` | `200000` | Longer responses are truncated (with a note) before they reach the model. Curated list tools drop items instead of cutting JSON in half. |
+| `PARSPACK_MAX_RESPONSE_BYTES` | `16777216` | Largest API response body that is read (16 MiB). A bigger body is abandoned with an error and a hint, so a runaway response cannot exhaust memory. |
 | `PARSPACK_DEBUG` | `false` | `true`: log each request, response status, duration, retry and tool call to **stderr**, with tokens redacted. stdout is never used, because it carries the MCP protocol in stdio mode. |
 
 ### Retries
@@ -70,6 +71,8 @@ Only requests that are safe to repeat are retried, with exponential backoff and 
 - side-effect-free GETs: on 429, 502, 503, 504;
 - PUT and DELETE: only on 429 and 503, where the server signals it did not process the request (a 502/504 from a gateway may hide a request that was applied, and several PUT endpoints are actions such as restarts);
 - POST, GETs with side effects, and billable operations: never.
+
+A side-effect-free GET whose connection fails before any response (ECONNRESET, ECONNREFUSED, EPIPE, ETIMEDOUT, EAI_AGAIN) is retried the same way. Timeouts are not retried: the server may still be working on the request. Redirects are never followed, so the token is never sent to another address.
 
 ## Transport
 
