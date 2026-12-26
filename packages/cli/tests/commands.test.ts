@@ -144,7 +144,7 @@ describe("parspack server", () => {
     const res = await cli([...args, "--yes"], { fetch: refused.fetch });
     expect(res.code).toBe(EXIT.SAFETY);
     expect(res.stderr).toContain("Price quote");
-    expect(res.stderr).toContain("450000");
+    expect(res.stderr).toContain("450,000");
     expect(res.stderr).toContain("--allow-billing");
     expect(refused.calls.filter((c) => c.method === "POST")).toHaveLength(0);
 

@@ -4,6 +4,7 @@
  * confirmation, billing quote + confirmation, dry-run).
  */
 import {
+  buildRequest,
   callApi,
   callRisk,
   ConfigError,
@@ -11,8 +12,12 @@ import {
   extractList,
   listAll,
   loadConfig,
+  loadOperations,
+  OperationIndex,
   operationsByName,
   redact,
+  redactSecretFields,
+  RequestError,
   ResolveError,
   type Config,
   type CuratedContext,
@@ -23,6 +28,8 @@ import {
   type ResolveOutcome,
 } from "@parspack/core";
 import pc from "picocolors";
+import { colorEnabled, stripAnsi } from "./colors.js";
+import { formatQuoteDetails } from "./views.js";
 import { apiError, authError, CliError, EXIT, safetyError, usageError } from "./errors.js";
 import type { Io } from "./io.js";
 import { parseFormat, render, renderKeyValue, type Colors, type Column, type OutputFormat } from "./output.js";
@@ -46,6 +53,31 @@ export interface GlobalOptions {
   token?: string;
   allowDestructive?: boolean;
   allowBilling?: boolean;
+}
+
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length]!;
+}
+
+/** Up to 3 operation ids close to a mistyped one: near spellings first, else the best search hits. */
+export function similarOperations(name: string): string[] {
+  const lower = name.toLowerCase();
+  const near = loadOperations()
+    .map((op) => ({ name: op.name, d: editDistance(lower, op.name) }))
+    .filter((c) => c.d <= Math.max(2, Math.floor(lower.length / 6)))
+    .sort((a, b) => a.d - b.d || a.name.localeCompare(b.name))
+    .map((c) => c.name);
+  if (near.length > 0) return near.slice(0, 3);
+  return new OperationIndex(loadOperations())
+    .search(lower.replace(/[_\W]+/g, " "))
+    .hits.slice(0, 3)
+    .map((h) => h.op.name);
 }
 
 /** Thrown to end a command early with a given exit code after output was written (e.g. a dry-run lookup). */
@@ -93,15 +125,9 @@ export function unwrap(body: unknown): unknown {
   return body;
 }
 
-const SECRET_KEY = /pass(word|wd|phrase)?$|secret|token|private_?key|api_?key/i;
-
-/** Body of a dry-run preview with secret-looking fields (passwords, tokens, private keys) masked. */
+/** Body of a dry-run preview with secret-looking fields (passwords, tokens, private keys) masked (core's rule, shared with the MCP server). */
 export function redactBody(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(redactBody);
-  if (!isObj(value)) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => [k, SECRET_KEY.test(k) && v !== null && v !== "" && typeof v !== "object" ? "[REDACTED]" : redactBody(v)]),
-  );
+  return redactSecretFields(value);
 }
 
 /** Turn MCP-oriented wording in core hints into CLI commands. */
@@ -114,7 +140,10 @@ function cliHints(text: string): string {
 
 export class Runtime {
   readonly format: OutputFormat;
+  /** Colors for stdout (data). */
   readonly colors: Colors;
+  /** Colors for stderr (messages, prompts). */
+  readonly errColors: Colors;
   readonly interactive: boolean;
   readonly dryRun: boolean;
   private storedCache?: StoredConfig;
@@ -127,8 +156,8 @@ export class Runtime {
   ) {
     const stdoutTTY = Boolean(io.stdout.isTTY);
     this.format = parseFormat(opts.output ?? io.env.PARSPACK_OUTPUT, stdoutTTY);
-    const colorOn = opts.color !== false && !io.env.NO_COLOR && Boolean(io.stderr.isTTY || io.stdout.isTTY) && io.env.TERM !== "dumb";
-    this.colors = pc.createColors(colorOn);
+    this.colors = pc.createColors(colorEnabled(io.env, io.stdout, opts.color === false));
+    this.errColors = pc.createColors(colorEnabled(io.env, io.stderr, opts.color === false));
     this.interactive = Boolean(io.stdin.isTTY) && !envFlag(io.env, "CI");
     this.dryRun = Boolean(opts.dryRun) || ["true", "1", "yes", "on", "all"].includes(io.env.PARSPACK_DRY_RUN?.trim().toLowerCase() ?? "");
     if (opts.token) {
@@ -256,11 +285,13 @@ export class Runtime {
 
   /** A status line on stderr (never mixed into the data on stdout). */
   info(message: string): void {
-    this.io.stderr.write(`${redact(message, this.secrets)}\n`);
+    // Messages may be styled with the stdout colors: stderr decides on its own.
+    const text = this.errColors.isColorSupported ? message : stripAnsi(message);
+    this.io.stderr.write(`${redact(text, this.secrets)}\n`);
   }
 
   warn(message: string): void {
-    this.io.stderr.write(`${this.colors.yellow("warning:")} ${redact(message, this.secrets)}\n`);
+    this.info(`${this.errColors.yellow("warning:")} ${message}`);
   }
 
   /**
@@ -299,7 +330,10 @@ export class Runtime {
 
   op(name: string): OperationDef {
     const op = operationsByName().get(name.trim());
-    if (!op) throw usageError(`Unknown operation "${name}".`, "Find operation ids with `parspack search <keywords>`.");
+    if (!op) {
+      const close = similarOperations(name.trim());
+      throw usageError(`Unknown operation "${name}".${close.length > 0 ? ` Did you mean ${close.join(", ")}?` : ""}`, "Find operation ids with `parspack search <keywords>`.");
+    }
     return op;
   }
 
@@ -332,7 +366,7 @@ export class Runtime {
         `Pass --yes together with ${needs}, or run it in a terminal to confirm interactively. Preview it with --dry-run.`,
       );
     }
-    const c = this.colors;
+    const c = this.errColors;
     if (risk.destructive) {
       const expected = (options.target ?? op.name).trim();
       const what = options.targetKind ? `${options.targetKind} ${c.bold(expected)}` : c.bold(expected);
@@ -348,8 +382,9 @@ export class Runtime {
   }
 
   private async showQuote(op: OperationDef, args: Record<string, unknown>, quoteFn: QuoteFn | undefined): Promise<void> {
+    const c = this.errColors;
     if (!quoteFn) {
-      this.info(this.colors.dim(`No price endpoint for ${op.name}; check the price in the Parspack panel.`));
+      this.info(c.dim(`No price endpoint for ${op.name}; check the price in the Parspack panel.`));
       return;
     }
     let quote: Quote | undefined;
@@ -360,20 +395,20 @@ export class Runtime {
       return;
     }
     if (!quote) {
-      this.info(this.colors.dim("No matching price found; check the price in the Parspack panel."));
+      this.info(c.dim("No matching price found; check the price in the Parspack panel."));
       return;
     }
-    const body = isObj(quote.details) ? renderKeyValue(quote.details, { colors: this.colors }) : JSON.stringify(quote.details, null, 2);
-    this.info(`${this.colors.bold("Price quote")} ${this.colors.dim(`(${quote.source})`)}\n${body}`);
+    const body = renderKeyValue(formatQuoteDetails(quote.details), { colors: c });
+    this.info(`${c.bold("Price quote")} ${c.dim(`(${quote.source})`)}\n${body}`);
   }
 
   /** Map a failed API call to a CLI error with the right exit code. */
   failure(op: OperationDef, status: number, error: string | undefined): CliError {
     const message = cliHints(redact(error ?? `${op.name}: request failed`, this.secrets));
-    if (status === 0 && /No credentials/.test(message)) {
+    if (status === 0 && /No credentials|cannot be sent in an HTTP header/.test(message)) {
       return authError(message.split("\n")[0]!, "Run `parspack login`, set PARSPACK_API_TOKEN, or pass --profile.");
     }
-    if (status === 0 && /(Missing required argument|Path parameter|Invalid value for path parameter|must be an http)/.test(message)) {
+    if (status === 0 && /(Missing required argument|Path parameter|Invalid value for path parameter|Header parameter|Invalid value for header parameter|must be an http)/.test(message)) {
       return usageError(message, `See \`parspack describe ${op.name}\` for the parameters.`);
     }
     if (status === 401) return authError(message);
@@ -385,7 +420,16 @@ export class Runtime {
   async execute(name: string, args: Record<string, unknown>, options: ExecuteOptions = {}): Promise<ExecuteResult> {
     const op = this.op(name);
     this.assertAllowed(op);
-    if (!this.dryRun) await this.confirmRisk(op, args, options);
+    if (!this.dryRun) {
+      // Reject bad arguments / missing credentials before showing a quote and asking to confirm.
+      try {
+        buildRequest(op, args, this.config);
+      } catch (error) {
+        if (error instanceof RequestError) throw this.failure(op, 0, `${op.name}: ${error.message}`);
+        throw error;
+      }
+      await this.confirmRisk(op, args, options);
+    }
     const res = await callApi(op, args, this.config, {
       ...(this.io.fetch ? { fetch: this.io.fetch } : {}),
       ...(this.io.sleep ? { sleep: this.io.sleep } : {}),

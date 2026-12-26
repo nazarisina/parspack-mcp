@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.1.3] - 2026-12-27
+
+### Added
+- `PARSPACK_MAX_RESPONSE_BYTES` (default 16 MiB): responses larger than this are not read into memory; the tool returns an error with a hint instead. Previously a huge or endless response body was read completely.
+- Safe reads (read-only, non-billable GETs) are retried with backoff after connection errors (`ECONNRESET`, `ECONNREFUSED`, `ETIMEDOUT`, DNS `EAI_AGAIN`, socket closed), like 429 / 502 / 503 / 504. Timeouts and writes are never retried.
+- Network errors now carry a hint: timeout (raise `PARSPACK_TIMEOUT_MS`), DNS failure, connection refused, TLS / certificate problems (`NODE_EXTRA_CA_CERTS`), and for writes a reminder that the request may still have been applied.
+- Redirects (301 / 302 / 303 / 307 / 308) are reported with a hint about `PARSPACK_BASE_URL_<PRODUCT>`; they are still never followed (the token is never sent to another host).
+- `parspack_account_overview`: when one product answers 401 while others accept the same credentials, the result explains that the token is valid and the problem is that product's permission (or a transient API response), instead of a bare 401.
+
+### Fixed
+- Passwords and other secret fields (`password`, `passwd`, `passphrase`, `secret`, `token`, `api_key`, `private_key`) in request bodies are masked in dry-run previews and in `PARSPACK_DEBUG` logs. Previously `PARSPACK_DEBUG=true` logged the body of, for example, `hosting_create_email_account` with the password in clear.
+- Unexpected internal errors are redacted like every other error (the token could appear in an "Internal error" message).
+- `parspack_search_operations` crashed with "is not iterable" for queries containing words such as `constructor` or `toString`.
+- Searching for "VMs" (and other plural acronyms) now matches VM operations; the word was split into "v" and "ms".
+- Header parameters (for example the PaaS `namespace`) that are objects were sent as `[object Object]`; values with line breaks or non-Latin characters, and tokens that contain such characters, failed with a misleading "network error". They are now rejected up front with a clear message.
+- A `__proto__` key in tool arguments was silently dropped from the request body.
+- Large HTML error pages (from a proxy or the API's web server) are summarised (title and text excerpt) instead of being returned verbatim.
+- CDN zone lookup by host name picked no zone ("ambiguous") when the host is inside nested zones (e.g. `a.shop.example.com` with zones `shop.example.com` and `example.com`); the most specific zone now wins.
+- `parspack_account_overview` (and other curated tools that report a step's error) dropped the API's own message from errors: only the first three lines were kept, which ended before the response body. Errors are now flattened to one line of up to 600 characters.
+- Troubleshooting docs gave a stale default for `PARSPACK_MAX_RESPONSE_CHARS` (50,000; it is 200,000).
+
 ## [0.1.2] - 2026-12-26
 
 ### Added
@@ -35,6 +58,7 @@ First release.
 - Multi-stage Dockerfile running as a non-root user.
 - Documentation in English and Persian, and an auto-generated tools reference (`npm run docs`).
 
+[0.1.3]: https://github.com/nazarisina/parspack-mcp/releases/tag/mcp-v0.1.3
 [0.1.2]: https://github.com/nazarisina/parspack-mcp/releases/tag/mcp-v0.1.2
 [0.1.1]: https://github.com/nazarisina/parspack-mcp/releases/tag/v0.1.1
 [0.1.0]: https://github.com/nazarisina/parspack-mcp/releases/tag/v0.1.0

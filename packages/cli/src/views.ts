@@ -11,7 +11,46 @@ export function thousands(value: unknown): unknown {
   return whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (frac ? `.${frac}` : "");
 }
 
-/** Firewall rule -> "tcp:22 ← 0.0.0.0/0, ::/0" (the addresses tell rules on the same port apart). */
+const isNumeric = (v: unknown): boolean => (typeof v === "number" ? Number.isFinite(v) : typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v.trim()));
+
+const PRICE_KEY = /price|cost|amount|fee|total|register|renew|monthly|hourly|annual|yearly|setup/i;
+const NOT_PRICE_KEY = /(^|_)id$|memory|disk|vcpus?|cpus?|ram|storage|bandwidth|period|qty|quantity|count|days/i;
+const CURRENCY_KEY = /^(currency|currency_code|currency_unit|unit)$/i;
+
+/** A price-like field: price / cost / …; "transfer" only next to register / renew (TLD tables; on sizes it is bandwidth). */
+function isPriceKey(key: string, siblings: string[]): boolean {
+  if (NOT_PRICE_KEY.test(key)) return false;
+  if (/^transfer$/i.test(key)) return siblings.some((s) => /register|renew/i.test(s));
+  return PRICE_KEY.test(key);
+}
+
+/**
+ * Price-quote details for the confirmation prompt: nested objects and arrays
+ * flattened to "a.b" keys; prices with thousands separators and the currency
+ * unit when the API gives one (a currency field on the same object or an
+ * enclosing one). Without a currency field no unit is guessed.
+ */
+export function formatQuoteDetails(details: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const walk = (value: Row, prefix: string, inherited?: string): void => {
+    const keys = Object.keys(value);
+    const ownCurrency = keys.find((k) => CURRENCY_KEY.test(k) && typeof value[k] === "string" && value[k].trim() !== "");
+    const currency = ownCurrency ? String(value[ownCurrency]).trim() : inherited;
+    for (const key of keys) {
+      if (key === ownCurrency) continue;
+      const v = value[key];
+      const name = prefix ? `${prefix}.${key}` : key;
+      if (v && typeof v === "object") walk(v, name, currency);
+      else if (isPriceKey(key, keys) && isNumeric(v)) out[name] = `${thousands(v)}${currency ? ` ${currency}` : ""}`;
+      else out[name] = v;
+    }
+  };
+  if (details && typeof details === "object") walk(details as Row, "");
+  else out.price = isNumeric(details) ? thousands(details) : details;
+  return out;
+}
+
+/** Firewall rule ->"tcp:22 ← 0.0.0.0/0, ::/0" (the addresses tell rules on the same port apart). */
 function ruleText(r: Row, side: "sources" | "destinations"): string {
   const ports = r.ports === undefined || r.ports === null || r.ports === "" || String(r.ports) === "0" ? "all" : r.ports;
   const ends: Row = r[side] ?? {};

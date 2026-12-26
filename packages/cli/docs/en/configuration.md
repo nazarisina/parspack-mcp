@@ -66,12 +66,14 @@ The CLI reads the same variables as [parspack-mcp](https://github.com/nazarisina
 | `PARSPACK_DENY_OPERATIONS` | empty | Operation names or globs that are always blocked ([Safety](safety.md#deny-list)). |
 | `PARSPACK_DRY_RUN` | `false` | `true`: same as `--dry-run` for every command. |
 | `PARSPACK_TIMEOUT_MS` | `30000` | Per-request timeout (`--timeout` takes seconds). |
-| `PARSPACK_MAX_RETRIES` | `3` | Retries on 429/502/503/504 for idempotent requests. |
+| `PARSPACK_MAX_RETRIES` | `3` | Retries on 429/502/503/504 for idempotent requests, and on connection errors (not timeouts) for side-effect-free reads. |
+| `PARSPACK_MAX_RESPONSE_BYTES` | `16777216` | Responses larger than this (16 MiB) are not read; the command fails with a hint. |
 | `PARSPACK_BASE_URL_<PRODUCT>` | from the spec | Alternative base URL, e.g. a proxy. |
 | `PARSPACK_PAAS_NAMESPACE` | none | Default `namespace` header for PaaS calls. |
 | `PARSPACK_LANG` | `en` | `Accept-Language`; `fa` for Persian API messages. |
 | `PARSPACK_DEBUG` | `false` | Same as `--debug`: log requests to stderr, tokens redacted. |
-| `NO_COLOR` | unset | Any value disables colors (same as `--no-color`). |
+| `NO_COLOR` | unset | Any non-empty value disables colors (same as `--no-color`); wins over `FORCE_COLOR`. |
+| `FORCE_COLOR` | unset | Colors even when output is piped (`0` or `false`: never color). `NO_COLOR` and `--no-color` take precedence. |
 | `CI` | unset | `true` makes the CLI non-interactive even on a terminal. |
 
 ## Products

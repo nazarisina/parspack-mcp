@@ -124,7 +124,14 @@ export function pageInfo(body: unknown): { hasMore?: boolean; total?: number } {
 }
 
 /** Short form of an error message: first lines only (status, hint). */
-export const briefError = (message: string | undefined): string => (message ?? "failed").split("\n").slice(0, 3).join(" ").slice(0, 600);
+/**
+ * One line, at most 600 characters. Errors are "summary\nHint: …\n<response body>": every line
+ * is kept (flattened) so the API's own message in the body is not lost.
+ */
+export const briefError = (message: string | undefined): string => {
+  const flat = (message ?? "failed").replace(/\s+/g, " ").trim();
+  return flat.length > 600 ? `${flat.slice(0, 599)}…` : flat;
+};
 
 export interface ListAllOutcome {
   ok: boolean;
@@ -316,6 +323,8 @@ export interface OverviewInput {
   products?: readonly string[];
   /** Max items listed per product (default 50). 0 = counts only. */
   maxItems?: number;
+  /** Reason given for products that are not enabled (default: the MCP server's wording). */
+  disabledReason?: string;
 }
 
 /** One-call summary of the account: every product queried in parallel, per-product errors tolerated. */
@@ -330,7 +339,7 @@ export async function accountOverview(ctx: CuratedContext, input: OverviewInput 
     PRODUCTS.filter((p) => wanted.includes(p)).map(async (product) => {
       const probe = PROBES[product];
       if (!ctx.config.products.includes(product)) {
-        results[product] = { status: "skipped", reason: "product not enabled on this server (PARSPACK_PRODUCTS)" };
+        results[product] = { status: "skipped", reason: input.disabledReason ?? "product not enabled on this server (PARSPACK_PRODUCTS)" };
         return;
       }
       const res = await callOp(ctx, probe.operation, probe.args);
@@ -380,6 +389,14 @@ export async function accountOverview(ctx: CuratedContext, input: OverviewInput 
     return { status: "dry_run", planned, note: "These list requests would be sent, one per product." };
   }
   const errors = Object.values(results).filter((r) => r?.status === "error").length;
+  // The same credentials went to every product: a 401 next to successes is not a bad token.
+  const someOk = Object.values(results).some((r) => r?.status === "ok");
+  for (const r of Object.values(results)) {
+    if (r?.status === "error" && r.http_status === 401 && someOk) {
+      r.note =
+        "Other products accepted the same credentials, so the token itself is valid: this product's API rejected it (no permission for this product on the token, a product-specific token / API key that is wrong, or a transient API error). Retry once; if it persists, check the token's permissions for this product.";
+    }
+  }
   return {
     status: "ok",
     result: {

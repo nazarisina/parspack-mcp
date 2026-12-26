@@ -10,6 +10,10 @@ export interface CliContext {
   io: Io;
   /** Examples per command (shown in --help and in the generated reference). */
   examples: Map<Command, string[]>;
+  /** Secrets known before a command runs (environment, --token); scrubbed from commander's own output. */
+  secrets?: string[];
+  /** --no-color was given (commander's own output follows it too). */
+  noColor?: boolean;
 }
 
 type Handler = (rt: Runtime, args: any[], opts: Record<string, any>) => Promise<void>;
@@ -74,6 +78,9 @@ export function parseValue(raw: string): unknown {
   return raw;
 }
 
+/** Keys that would reach Object.prototype through a plain object. */
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 /** key=value pairs into an object; dotted keys nest (a.b=1 -> {a: {b: 1}}); key:=value keeps the value a string. */
 export function parseParams(pairs: readonly string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -84,9 +91,12 @@ export function parseParams(pairs: readonly string[]): Record<string, unknown> {
     const key = m[1]!.trim();
     const value = literal ? m[2]! : parseValue(m[2]!);
     const parts = key.split(".");
+    if (parts.some((p) => FORBIDDEN_KEYS.has(p) || p === "")) {
+      throw usageError(`Invalid parameter name "${key}".`, "Names cannot be empty or contain __proto__, constructor or prototype; pass such a body with --data.");
+    }
     let node = out;
     for (const part of parts.slice(0, -1)) {
-      if (!node[part] || typeof node[part] !== "object" || Array.isArray(node[part])) node[part] = {};
+      if (!Object.hasOwn(node, part) || !node[part] || typeof node[part] !== "object" || Array.isArray(node[part])) node[part] = {};
       node = node[part] as Record<string, unknown>;
     }
     node[parts[parts.length - 1]!] = value;
