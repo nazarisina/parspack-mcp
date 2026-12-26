@@ -1,0 +1,64 @@
+{
+  "name": "parspack-cli",
+  "version": "0.1.0",
+  "description": "Unofficial command-line client for every Parspack public API (Cloud Server, CDN, SSL, Domains, Hosting, PaaS): curated commands that look resources up by name, plus a generic `call` for all 490 operations.",
+  "license": "MIT",
+  "author": "parspack-mcp contributors",
+  "type": "module",
+  "bin": {
+    "parspack": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "README.fa.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "generate": "npm --prefix ../core run generate",
+    "typecheck": "tsc -p tsconfig.json",
+    "bundle": "node ../../scripts/bundle.mjs",
+    "build": "npm run generate && npm run typecheck && npm run bundle",
+    "build:binaries": "node scripts/build-binaries.mjs",    "docs": "tsx scripts/docs.ts",
+    "docs:check": "tsx scripts/docs.ts --check",
+    "pretest": "npm run bundle",
+    "test": "vitest run",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "parspack",
+    "cli",
+    "cloud",
+    "cdn",
+    "dns",
+    "ssl",
+    "domains",
+    "hosting",
+    "paas"
+  ],
+  "dependencies": {
+    "cli-table3": "^0.6.5",
+    "commander": "^13.1.0",
+    "picocolors": "^1.1.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@parspack/core": "*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nazarisina/parspack-mcp.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/nazarisina/parspack-mcp/tree/main/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/nazarisina/parspack-mcp/issues"
+  }
+}

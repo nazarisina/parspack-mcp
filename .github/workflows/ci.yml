@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   test:
+    name: Build, test, docs (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -21,16 +22,17 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
-      - name: Install
+      - name: Install (all workspaces)
         run: npm ci
-      - name: Build
+      - name: Build (core, mcp, cli)
         run: npm run build
-      - name: Test
+      - name: Test (all workspaces)
         run: npm test
-      - name: Tools reference is up to date
+      - name: Generated docs are up to date (tools reference, command reference)
         run: npm run docs:check
 
   package:
+    name: Pack and install both packages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,15 +41,32 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Pack and install the tarball in a clean directory
+      - run: npm run build
+      - name: Pack
         run: |
-          npm pack
-          mkdir -p /tmp/smoke && cd /tmp/smoke
+          mkdir -p /tmp/packs
+          npm pack -w parspack-mcp -w parspack-cli --pack-destination /tmp/packs
+          ls -l /tmp/packs
+      - name: The tarballs bundle core and do not depend on it
+        run: |
+          for f in /tmp/packs/*.tgz; do
+            tar -xzf "$f" -O package/package.json > /tmp/pkg.json
+            node -e '
+              const p = require("/tmp/pkg.json");
+              const deps = Object.keys(p.dependencies || {});
+              if (deps.some((d) => d.startsWith("@parspack/"))) { console.error(p.name + " depends on " + deps); process.exit(1); }
+              console.log(p.name + "@" + p.version + " dependencies: " + (deps.join(", ") || "none"));
+            '
+            if tar -tzf "$f" | grep -E '(^package/src/|\.ts$)'; then echo "$f ships sources"; exit 1; fi
+          done
+      - name: Install parspack-mcp in a clean directory
+        run: |
+          mkdir -p /tmp/smoke-mcp && cd /tmp/smoke-mcp
           npm init -y > /dev/null
-          npm install "$GITHUB_WORKSPACE"/parspack-mcp-*.tgz
+          npm install /tmp/packs/parspack-mcp-*.tgz
           npx parspack-mcp --version
-      - name: tools/list over stdio from the installed package
-        working-directory: /tmp/smoke
+      - name: tools/list over stdio from the installed parspack-mcp
+        working-directory: /tmp/smoke-mcp
         run: |
           printf '%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
@@ -55,8 +74,39 @@ jobs:
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
             | timeout 20 npx parspack-mcp > out.jsonl || true
           grep -q '"parspack_search_operations"' out.jsonl
+      - name: Install parspack-cli in a clean directory and run it offline
+        env:
+          PARSPACK_API_TOKEN: ci_dummy_token_not_real
+        run: |
+          mkdir -p /tmp/smoke-cli && cd /tmp/smoke-cli
+          npm init -y > /dev/null
+          npm install /tmp/packs/parspack-cli-*.tgz
+          npx parspack --version
+          npx parspack search dns record -o json | grep -q cdn_store_dns_record
+          npx parspack call cdn_index_dns_record -p zone_uuid=123e4567-e89b-12d3-a456-426614174000 --dry-run -o json > dry.json
+          grep -q '"dry_run": true' dry.json
+          ! grep -q ci_dummy_token_not_real dry.json
+          npx parspack completion bash | grep -q _parspack_complete
+
+  binary:
+    name: Standalone CLI binary (linux-x64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2 # pinned for binary size; keep in sync with BUN_VERSION in packages/cli/scripts/build-binaries.mjs
+      - run: npm ci
+      - run: npm run build -w parspack-cli
+      - name: Build and smoke-test
+        run: npm run build:binaries -w parspack-cli -- --target linux-x64 --smoke
 
   docker:
+    name: Docker image (parspack-mcp)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

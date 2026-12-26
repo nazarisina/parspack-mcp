@@ -1,0 +1,62 @@
+{
+  "name": "parspack-mcp",
+  "version": "0.1.2",
+  "description": "Unofficial MCP server for the Parspack public APIs (Cloud Server, CDN, SSL, Domains, Hosting, PaaS). Spec-driven: one tool per API operation.",
+  "license": "MIT",
+  "author": "parspack-mcp contributors",
+  "type": "module",
+  "bin": {
+    "parspack-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "README.fa.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "generate": "npm --prefix ../core run generate",
+    "typecheck": "tsc -p tsconfig.json",
+    "bundle": "node ../../scripts/bundle.mjs",
+    "build": "npm run generate && npm run typecheck && npm run bundle",
+    "docs": "tsx scripts/docs.ts",
+    "docs:check": "tsx scripts/docs.ts --check",
+    "test": "vitest run",
+    "start": "node dist/index.js",
+    "start:http": "node dist/index.js --http",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "parspack",
+    "cloud",
+    "cdn",
+    "ssl",
+    "domains",
+    "hosting",
+    "paas",
+    "claude"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  },
+  "devDependencies": {
+    "@parspack/core": "*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nazarisina/parspack-mcp.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://github.com/nazarisina/parspack-mcp/tree/main/packages/mcp#readme",
+  "bugs": {
+    "url": "https://github.com/nazarisina/parspack-mcp/issues"
+  }
+}

@@ -1,11 +1,14 @@
 node_modules/
 dist/
 generated/
+binaries/
 coverage/
 *.tgz
 *.log
 .env
 .env.*
 .DS_Store
+.scratch/
 TASK.md
 TASK2.md
+TASK3.md
