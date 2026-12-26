@@ -87,8 +87,18 @@ jobs:
       - name: Publish with provenance (OIDC)
         env:
           PKG: ${{ needs.route.outputs.package }}
+          DIR: ${{ needs.route.outputs.dir }}
         # Built and tested above; --ignore-scripts skips the prepublishOnly rebuild.
-        run: npm -v && npm publish -w "$PKG" --access public --provenance --ignore-scripts
+        # Idempotent: if this exact version is already on npm, skip so later jobs (binaries) still run.
+        run: |
+          npm -v
+          v=$(node -p "require('./$DIR/package.json').version")
+          published=$(npm view "$PKG@$v" version 2>/dev/null || true)
+          if [ "$published" = "$v" ]; then
+            echo "::notice::$PKG@$v is already published on npm; skipping publish."
+            exit 0
+          fi
+          npm publish -w "$PKG" --access public --provenance --ignore-scripts
 
   binaries:
     name: CLI binaries for the release
