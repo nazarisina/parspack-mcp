@@ -10,11 +10,16 @@
  *    tools/call over stdio; parspack --version, search, call --dry-run (the
  *    dummy token must not appear) and completion.
  *
+ * With `--tarballs <dir>` steps 1 and 2 are skipped and the parspack-mcp-*.tgz /
+ * parspack-cli-*.tgz already in <dir> are installed instead. That needs no
+ * build and no dev dependencies, so CI uses it to run packages built on a
+ * current Node.js under the oldest supported ones (Node 18 / 20).
+ *
  * Never uses real credentials: every PARSPACK_* variable from the parent
  * environment is dropped and a dummy token is set where one is needed.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +32,12 @@ const PACKAGES = [
 const DUMMY_TOKEN = "pack_smoke_dummy_token_not_real";
 const isWin = process.platform === "win32";
 const keep = process.argv.includes("--keep");
+const tarballsAt = process.argv.indexOf("--tarballs");
+const tarballsDir = tarballsAt >= 0 ? process.argv[tarballsAt + 1] : undefined;
+if (tarballsAt >= 0 && (!tarballsDir || tarballsDir.startsWith("--"))) {
+  console.error("--tarballs needs the directory that contains the packed .tgz files");
+  process.exit(2);
+}
 
 let failures = 0;
 const ok = (msg) => console.log(`  ok  ${msg}`);
@@ -90,35 +101,51 @@ function mcpSession(script, messages, env, waitForIds) {
   });
 }
 
+/** Steps 1 and 2: `npm pack` both packages into `packs` and check what the tarballs contain. */
+function packAndCheck(packs) {
+  for (const p of PACKAGES) {
+    if (!existsSync(join(root, p.dir, "dist", "index.js"))) throw new Error(`${p.dir}/dist/index.js is missing: run \`npm run build\` first.`);
+  }
+
+  console.log("\n1. npm pack");
+  mkdirSync(packs, { recursive: true });
+  const packed = JSON.parse(npm(["pack", ...PACKAGES.flatMap((p) => ["-w", p.name]), "--pack-destination", packs, "--json"], root));
+  for (const p of PACKAGES) {
+    const info = packed.find((x) => x.name === p.name);
+    if (!info) throw new Error(`npm pack did not produce ${p.name}`);
+    p.tarball = join(packs, info.filename);
+    p.files = info.files.map((f) => f.path);
+    ok(`${info.filename}: ${info.entryCount} files, ${(info.size / 1024).toFixed(0)} KiB packed`);
+  }
+
+  console.log("\n2. Tarball contents");
+  for (const p of PACKAGES) {
+    const sources = p.files.filter((f) => /^(src|tests|scripts)\//.test(f) || (/\.ts$/.test(f) && !/\.d\.ts$/.test(f)));
+    check(sources.length === 0, `${p.name} ships no sources or tests${sources.length ? `: ${sources.slice(0, 5).join(", ")}` : ""}`);
+    check(p.files.includes("dist/index.js"), `${p.name} ships dist/index.js`);
+    for (const f of ["README.md", "CHANGELOG.md", "LICENSE", "package.json"]) check(p.files.includes(f), `${p.name} ships ${f}`);
+    const secretish = p.files.filter((f) => /(^|\/)\.env|\.npmrc$|config\.json$|\.scratch\//.test(f));
+    check(secretish.length === 0, `${p.name} ships no env / config / scratch files${secretish.length ? `: ${secretish.join(", ")}` : ""}`);
+  }
+}
+
 async function main() {
   const work = mkdtempSync(join(tmpdir(), "parspack-pack-"));
   const packs = join(work, "packs");
   const app = join(work, "app");
-  console.log(`Working in ${work}`);
+  console.log(`Working in ${work} (Node ${process.version})`);
   try {
-    for (const p of PACKAGES) {
-      if (!existsSync(join(root, p.dir, "dist", "index.js"))) throw new Error(`${p.dir}/dist/index.js is missing: run \`npm run build\` first.`);
-    }
-
-    console.log("\n1. npm pack");
-    mkdirSync(packs, { recursive: true });
-    const packed = JSON.parse(npm(["pack", ...PACKAGES.flatMap((p) => ["-w", p.name]), "--pack-destination", packs, "--json"], root));
-    for (const p of PACKAGES) {
-      const info = packed.find((x) => x.name === p.name);
-      if (!info) throw new Error(`npm pack did not produce ${p.name}`);
-      p.tarball = join(packs, info.filename);
-      p.files = info.files.map((f) => f.path);
-      ok(`${info.filename}: ${info.entryCount} files, ${(info.size / 1024).toFixed(0)} KiB packed`);
-    }
-
-    console.log("\n2. Tarball contents");
-    for (const p of PACKAGES) {
-      const sources = p.files.filter((f) => /^(src|tests|scripts)\//.test(f) || (/\.ts$/.test(f) && !/\.d\.ts$/.test(f)));
-      check(sources.length === 0, `${p.name} ships no sources or tests${sources.length ? `: ${sources.slice(0, 5).join(", ")}` : ""}`);
-      check(p.files.includes("dist/index.js"), `${p.name} ships dist/index.js`);
-      for (const f of ["README.md", "CHANGELOG.md", "LICENSE", "package.json"]) check(p.files.includes(f), `${p.name} ships ${f}`);
-      const secretish = p.files.filter((f) => /(^|\/)\.env|\.npmrc$|config\.json$|\.scratch\//.test(f));
-      check(secretish.length === 0, `${p.name} ships no env / config / scratch files${secretish.length ? `: ${secretish.join(", ")}` : ""}`);
+    if (tarballsDir) {
+      console.log(`\n1-2. Using the tarballs in ${resolve(tarballsDir)} (npm pack and content checks skipped)`);
+      for (const p of PACKAGES) {
+        const pattern = new RegExp(`^${p.name}-\\d.*\\.tgz$`);
+        const found = readdirSync(tarballsDir).filter((f) => pattern.test(f));
+        if (found.length !== 1) throw new Error(`Expected exactly one ${p.name}-<version>.tgz in ${tarballsDir}, found ${found.length}.`);
+        p.tarball = resolve(tarballsDir, found[0]);
+        ok(found[0]);
+      }
+    } else {
+      packAndCheck(packs);
     }
 
     console.log("\n3. Install into a clean project");
@@ -164,6 +191,11 @@ async function main() {
     check(v.status === 0 && v.stdout.trim() === cli.version, `parspack --version prints ${cli.version}`);
     const search = node(cli.script, ["search", "dns", "record", "-o", "json"], { env: cliEnv });
     check(search.status === 0 && JSON.parse(search.stdout).some((r) => r.operation === "cdn_store_dns_record"), "parspack search dns record finds cdn_store_dns_record");
+    const searchDns = node(cli.script, ["search", "dns"], { env: cliEnv });
+    check(searchDns.status === 0 && searchDns.stdout.includes("dns"), "parspack search dns prints matches");
+    const dryList = node(cli.script, ["call", "server_list_all_vms", "--dry-run"], { env: cliEnv });
+    check(dryList.status === 0 && /dry.run/i.test(dryList.stdout), "parspack call server_list_all_vms --dry-run prints a preview and exits 0");
+    check(!`${dryList.stdout}${dryList.stderr}`.includes(DUMMY_TOKEN), "the server_list_all_vms preview does not contain the token");
     const dry = node(cli.script, ["call", "cdn_index_dns_record", "-p", "zone_uuid=123e4567-e89b-12d3-a456-426614174000", "--dry-run", "-o", "json"], { env: cliEnv });
     check(dry.status === 0 && dry.stdout.includes('"dry_run": true'), "parspack call --dry-run prints a preview and exits 0");
     check(!`${dry.stdout}${dry.stderr}`.includes(DUMMY_TOKEN), "the dry-run preview does not contain the token");

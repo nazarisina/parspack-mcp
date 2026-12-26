@@ -15,7 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [20, 22, 24]
+        # The dev toolchain (vitest 5) needs Node >= 22.12. Node 18 and 20, which
+        # the published packages still support, are covered by runtime-smoke below.
+        node-version: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,6 +57,41 @@ jobs:
       # search, call --dry-run without leaking the token, completion).
       - name: Pack, install and run both packages
         run: npm run test:pack
+
+  # The packages declare engines.node >= 18, but the tests cannot run there.
+  # Build and pack on Node 22, then switch to the old runtime and only install
+  # and run the packed tarballs (no dev dependencies involved).
+  runtime-smoke:
+    name: Runtime smoke (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node 22 to build and pack
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pack both packages
+        run: |
+          mkdir -p "$RUNNER_TEMP/packs"
+          npm pack -w parspack-mcp -w parspack-cli --pack-destination "$RUNNER_TEMP/packs"
+      - name: Switch to Node ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Check the runtime version
+        run: node -e "const want = '${{ matrix.node-version }}', got = process.versions.node; console.log('node', got); if (got.split('.')[0] !== want) { console.error('expected Node ' + want); process.exit(1); }"
+      # Installs the tarballs in a clean temp project and runs the binaries:
+      # parspack-mcp initialize + tools/list (+ one tools/call) over stdio;
+      # parspack --version, search dns, call server_list_all_vms --dry-run.
+      - name: Install the tarballs and run both binaries
+        run: node scripts/test-pack.mjs --tarballs "$RUNNER_TEMP/packs"
 
   binary:
     name: Standalone CLI binary (linux-x64)
