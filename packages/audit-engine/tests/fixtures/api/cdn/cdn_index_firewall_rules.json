@@ -1,0 +1,84 @@
+{
+  "success": true,
+  "message": "Firewall rules retrieved",
+  "data": [
+    {
+      "id": "vpaO2roj",
+      "type": "ip",
+      "value": "192.168.1.10",
+      "action": "block",
+      "status": true,
+      "priority": 1,
+      "value_detail": null,
+      "bulklist": null
+    },
+    {
+      "id": "RD0kerP6",
+      "type": "country",
+      "value": "1",
+      "action": "block",
+      "status": true,
+      "priority": 2,
+      "value_detail": {
+        "name": "Afghanistan"
+      },
+      "bulklist": null
+    },
+    {
+      "id": "7B0NZ0YZ",
+      "type": "ip",
+      "value": null,
+      "action": "block",
+      "status": true,
+      "priority": 3,
+      "value_detail": null,
+      "bulklist": {
+        "id": 1,
+        "name": "blocked-ips",
+        "items": [
+          {
+            "value": "192.168.1.20",
+            "value_detail": null
+          },
+          {
+            "value": "192.168.1.30",
+            "value_detail": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q5rGXaKV",
+      "type": "country",
+      "value": null,
+      "action": "block",
+      "status": true,
+      "priority": 4,
+      "value_detail": null,
+      "bulklist": {
+        "id": 2,
+        "name": "blocked-countries",
+        "items": [
+          {
+            "value": "1",
+            "value_detail": {
+              "name": "Afghanistan"
+            }
+          },
+          {
+            "value": "2",
+            "value_detail": {
+              "name": "Aland Islands"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 10,
+    "total": 4
+  }
+}

@@ -32,7 +32,7 @@ jobs:
         run: npm run docs:check
 
   package:
-    name: Pack and install both packages
+    name: Pack and install the published packages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +45,7 @@ jobs:
       - name: Pack
         run: |
           mkdir -p /tmp/packs
-          npm pack -w parspack-mcp -w parspack-cli --pack-destination /tmp/packs
+          npm pack -w parspack-mcp -w parspack-cli -w parspack-auditor --pack-destination /tmp/packs
           ls -l /tmp/packs
       - name: The tarballs bundle core and do not depend on it
         run: |
@@ -87,6 +87,20 @@ jobs:
           grep -q '"dry_run": true' dry.json
           ! grep -q ci_dummy_token_not_real dry.json
           npx parspack completion bash | grep -q _parspack_complete
+      - name: Install parspack-auditor in a clean directory and run the demo offline
+        run: |
+          mkdir -p /tmp/smoke-auditor && cd /tmp/smoke-auditor
+          npm init -y > /dev/null
+          npm install /tmp/packs/parspack-auditor-*.tgz
+          npx parspack-audit --version
+          npx parspack-audit --demo -f json > demo.json
+          node -e 'const r = require("/tmp/smoke-auditor/demo.json"); if (r.schemaVersion !== "1.0" || r.rules.length !== 36) { console.error("unexpected demo report"); process.exit(1); }'
+          npx parspack-audit --plan -f json | node -e 'let s = ""; process.stdin.on("data", (c) => (s += c)).on("end", () => { const ops = JSON.parse(s).flatMap((p) => p.operations); if (!ops.length || ops.some((o) => o.method !== "GET")) process.exit(1); })'
+          set +e
+          npx parspack-audit --demo --fail-on critical --quiet
+          code=$?
+          set -e
+          [ "$code" = "10" ] || { echo "expected exit 10, got $code"; exit 1; }
 
   binary:
     name: Standalone CLI binary (linux-x64)

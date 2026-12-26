@@ -47,6 +47,8 @@ To try the MCP server in a client, point it at `node /path/to/parspack-mcp/packa
 | `packages/mcp/scripts/docs.ts` | Tools reference generator |
 | `packages/cli/src` | The `parspack` command: commander tree (`program.ts`, `commands/`), runtime and safety flow (`runtime.ts`), output, query, profiles, quotes |
 | `packages/cli/scripts/docs.ts`, `build-binaries.mjs` | Command reference generator; Bun binaries |
+| `packages/audit-engine/src` | The auditor: read-only client and allowlist (`client/`), collectors, inventory, rules (`rules/`), scoring and suppressions (`engine/`), reporters (`report/`), the `parspack-audit` CLI (`cli/`) |
+| `packages/auditor` | `parspack-auditor`: the published entry point, docs, `DECISIONS.md`, end-to-end tests |
 | `packages/*/docs/en`, `packages/*/docs/fa` | Documentation; every page exists in both languages |
 | `scripts/bundle.mjs` | Shared esbuild bundling step |
 
@@ -90,6 +92,14 @@ Each operation is classified automatically in `packages/core/src/classify.ts`:
 
 When in doubt, err on the side of flagging. Every override needs a short comment explaining why, and `packages/mcp/tests/classify.test.ts` should cover tricky cases. Overrides that name a non-existent operation fail the tests, so stale entries are caught when the spec changes.
 
+## Adding an auditor rule
+
+1. Add the rule with `defineRule` to the product file in `packages/audit-engine/src/rules/` (`server.ts`, `cdn.ts`, `ssl.ts`, `domain.ts`) and list it in `registry.ts`. Ids are permanent: never reuse or renumber one. Give it a title (80 characters at most), rationale, remediation (a `remediation.api` operation must exist in the catalog and its arguments must match the schema) and `since`.
+2. If it needs data that is not collected yet, add the GET operation to `AUDIT_OPERATIONS` in `src/client/allowlist.ts` and to the collector. Only read-only operations are allowed, and the safety tests enforce this.
+3. Add the Persian title, rationale and remediation in `src/report/i18n/fa.ts`.
+4. Add pass, fail and skip cases (and boundaries for thresholds) to `tests/rules/cases.ts`. The registry test fails for rules without them.
+5. Run `npm run docs -w parspack-auditor` to regenerate `docs/*/rules.md` and the schema, and update the reporter snapshots with `npx vitest run -u` in `packages/audit-engine` if the demo changes.
+
 ## Code and docs guidelines
 
 - TypeScript, strict mode, ES modules. No new runtime dependencies without a good reason; core must stay dependency-free at runtime (it is bundled).
@@ -107,6 +117,7 @@ Each package is versioned and released on its own, from a GitHub release whose t
 |---|---|
 | `mcp-vX.Y.Z` (or the legacy `vX.Y.Z`) | `parspack-mcp` from `packages/mcp` |
 | `cli-vX.Y.Z` | `parspack-cli` from `packages/cli`, then builds the Bun binaries and attaches them with `SHA256SUMS` |
+| `auditor-vX.Y.Z` | `parspack-auditor` from `packages/auditor` (also bump `ENGINE_VERSION` in `packages/audit-engine/src/version.ts`) |
 
 Bump the version in the package's `package.json` and `src/version.ts`, add the `CHANGELOG.md` entry, then create the release. The tag version must match `package.json`.
 

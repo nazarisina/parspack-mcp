@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": {
+    "ip_reputation_enabled": false,
+    "ip_reputation_trust_time": 3600,
+    "ip_reputation_treat_score": "medium",
+    "ip_reputation_challenge": "recaptcha",
+    "attack_ban_time": 900
+  }
+}

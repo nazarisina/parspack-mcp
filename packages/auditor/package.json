@@ -1,0 +1,62 @@
+{
+  "name": "parspack-auditor",
+  "version": "0.1.0",
+  "description": "Unofficial read-only auditor for Parspack accounts: security, reliability, cost and hygiene checks across Cloud Server, CDN, SSL and Domains, with terminal, JSON, SARIF, JUnit, Markdown and bilingual (English/Persian) HTML reports.",
+  "license": "MIT",
+  "author": "parspack-mcp contributors",
+  "type": "module",
+  "bin": {
+    "parspack-audit": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "docs",
+    "schema",
+    "README.md",
+    "README.fa.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.3"
+  },
+  "scripts": {
+    "generate": "npm --prefix ../core run generate",
+    "typecheck": "tsc -p tsconfig.json",
+    "bundle": "node ../../scripts/bundle.mjs",
+    "build": "npm run generate && npm run typecheck && npm run bundle",
+    "docs": "tsx scripts/docs.ts",
+    "docs:check": "tsx scripts/docs.ts --check",
+    "pretest": "npm run bundle",
+    "test": "vitest run",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "parspack",
+    "audit",
+    "security",
+    "cdn",
+    "dns",
+    "ssl",
+    "sarif",
+    "cloud"
+  ],
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@parspack/audit-engine": "*",
+    "@parspack/core": "*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nazarisina/parspack-mcp.git",
+    "directory": "packages/auditor"
+  },
+  "homepage": "https://github.com/nazarisina/parspack-mcp/tree/main/packages/auditor#readme",
+  "bugs": {
+    "url": "https://github.com/nazarisina/parspack-mcp/issues"
+  }
+}

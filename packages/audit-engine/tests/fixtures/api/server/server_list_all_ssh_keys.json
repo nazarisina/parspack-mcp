@@ -1,0 +1,19 @@
+{
+  "ssh_keys": [
+    {
+      "id": 2,
+      "fingerprint": "",
+      "public_key": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC9AVpIZowss1fa+EJaJAx+1FRgPBORT1Z8+F4+1Y2NOt8Dmk5e0Qg4fzviY5J0JojTeXcswz4X8xDt6v33eBR+H5pSh0rhd3E49cW++3GoaVQh7IP2CSKpJSN+zZQLduvuvgEWJTwuHoOYtrQFKr5b45WyW2ekqguKsY8Ct7HwXvIt2em87sSEZ71b/sPOgqWKLd4EOlEth7hr8Xc15LSGg5NknhnKeqONxpq1OPUBU8SZT77+uhZ81HCvSasjUSs579knPLNWF6qGIw79TLB9fREiilrMB4voomr414Z5ow7ADZNKMOcOolonDWRzkyNoNB8lmLXWeXwNn7295nlx",
+      "name": "test"
+    }
+  ],
+  "links": {
+    "pages": {
+      "next": "http://localhost/api/public/v1/account/keys?page=2",
+      "last": "http://localhost/api/public/v1/account/keys?page=5"
+    }
+  },
+  "meta": {
+    "total": 86
+  }
+}

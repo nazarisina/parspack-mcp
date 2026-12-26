@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": {
+    "standards": [
+      {
+        "id": "lbr2yJAk",
+        "name": "docs-standard-1",
+        "selected": false
+      }
+    ],
+    "customs": [
+      {
+        "id": "l3Ad770V",
+        "name": "docs-custom-1",
+        "selected": false
+      }
+    ]
+  }
+}

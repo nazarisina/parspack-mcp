@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="parspack-audit" tests="36" failures="0" errors="0" skipped="0" time="0.000">
+  <testsuite name="Cloud Server" tests="12" failures="0" errors="0" skipped="0" time="0" timestamp="2026-12-26T10:00:00">
+    <testcase name="SRV-001 VM with a public IP has no firewall attached" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-002 SSH (port 22) is open to the internet" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-003 RDP (port 3389) is open to the internet" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-004 Database or cache port open to the internet" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-005 Firewall allows all ports from the internet" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-006 Automated backups are disabled on a running VM" classname="parspack.server.reliability" time="0"></testcase>
+    <testcase name="SRV-007 Running VM has no backup or snapshot at all" classname="parspack.server.reliability" time="0"></testcase>
+    <testcase name="SRV-008 Powered-off VM is still billed" classname="parspack.server.cost" time="0"></testcase>
+    <testcase name="SRV-009 VM runs an operating system past end of life" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-012 Reserved IP is not assigned to any VM" classname="parspack.server.cost" time="0"></testcase>
+    <testcase name="SRV-013 SSH key uses a weak algorithm or key size" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-015 Firewall change failed or is still pending" classname="parspack.server.reliability" time="0"></testcase>
+  </testsuite>
+  <testsuite name="CDN" tests="17" failures="0" errors="0" skipped="0" time="0" timestamp="2026-12-26T10:00:00">
+    <testcase name="CDN-001 HSTS is disabled" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-003 Minimum TLS version is below 1.2" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-004 HTTP is not redirected to HTTPS" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-005 DDoS protection action is set to none" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-006 No rate limit on login or API paths" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-007 Web application firewall is not available on this plan" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-009 Unproxied record exposes the IP of a proxied origin" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-010 Mail server record is proxied through the CDN" classname="parspack.cdn.reliability" time="0"></testcase>
+    <testcase name="CDN-011 Wildcard record is proxied" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-012 Stale ACME validation record" classname="parspack.cdn.hygiene" time="0"></testcase>
+    <testcase name="CDN-013 DNSSEC is disabled" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-014 Mail domain has a missing or weak SPF record" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-015 Mail domain has no DMARC policy or only p=none" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-016 Mail domain has no DKIM record" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-017 CDN connects to the origin over plain HTTP" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-018 Domain does not use the zone&apos;s assigned nameservers" classname="parspack.cdn.reliability" time="0"></testcase>
+    <testcase name="CDN-020 Edge certificate expires soon, has expired, or is in error" classname="parspack.cdn.reliability" time="0"></testcase>
+  </testsuite>
+  <testsuite name="SSL" tests="3" failures="0" errors="0" skipped="0" time="0" timestamp="2026-12-26T10:00:00">
+    <testcase name="SSL-001 Certificate order is stuck in a pending state" classname="parspack.ssl.reliability" time="0"></testcase>
+    <testcase name="SSL-003 Certificate expires soon or has expired" classname="parspack.ssl.reliability" time="0"></testcase>
+    <testcase name="SSL-004 Certificate order domain looks like a typo of a domain you own" classname="parspack.ssl.reliability" time="0"></testcase>
+  </testsuite>
+  <testsuite name="Domains" tests="4" failures="0" errors="0" skipped="0" time="0" timestamp="2026-12-26T10:00:00">
+    <testcase name="DOM-001 Domain registration expires soon" classname="parspack.domain.reliability" time="0"></testcase>
+    <testcase name="DOM-002 Registrar lock is off" classname="parspack.domain.security" time="0"></testcase>
+    <testcase name="DOM-004 Domain does not use the nameservers of its CDN zone" classname="parspack.domain.reliability" time="0"></testcase>
+    <testcase name="DOM-006 Domain has fewer than two nameservers" classname="parspack.domain.reliability" time="0"></testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,23 @@
+{
+  "name": "@parspack/audit-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Engine of parspack-auditor: read-only collectors, inventory, rules, scoring, suppressions, reporters and the command line. Not published: bundled into parspack-auditor.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run typecheck",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@parspack/core": "*"
+  }
+}

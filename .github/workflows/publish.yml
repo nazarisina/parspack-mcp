@@ -9,6 +9,7 @@ name: Publish to npm
 #   mcp-vX.Y.Z  -> parspack-mcp (packages/mcp)
 #   vX.Y.Z      -> parspack-mcp (kept for the existing release history)
 #   cli-vX.Y.Z  -> parspack-cli (packages/cli), plus standalone binaries attached to the release
+#   auditor-vX.Y.Z -> parspack-auditor (packages/auditor)
 #
 # setup-node deliberately has no registry-url: with one, it writes an .npmrc with a placeholder
 # token that takes precedence over OIDC.
@@ -21,7 +22,7 @@ on:
         description: Package to publish (the version comes from its package.json)
         required: true
         type: choice
-        options: [parspack-mcp, parspack-cli]
+        options: [parspack-mcp, parspack-cli, parspack-auditor]
 
 permissions:
   contents: read
@@ -47,14 +48,16 @@ jobs:
           else
             case "$TAG" in
               cli-v*) pkg=parspack-cli; version="${TAG#cli-v}" ;;
+              auditor-v*) pkg=parspack-auditor; version="${TAG#auditor-v}" ;;
               mcp-v*) pkg=parspack-mcp; version="${TAG#mcp-v}" ;;
               v*)     pkg=parspack-mcp; version="${TAG#v}" ;;
-              *) echo "Tag $TAG is not mcp-vX.Y.Z, cli-vX.Y.Z or vX.Y.Z"; exit 1 ;;
+              *) echo "Tag $TAG is not mcp-vX.Y.Z, cli-vX.Y.Z, auditor-vX.Y.Z or vX.Y.Z"; exit 1 ;;
             esac
           fi
           case "$pkg" in
             parspack-mcp) dir=packages/mcp ;;
             parspack-cli) dir=packages/cli ;;
+            parspack-auditor) dir=packages/auditor ;;
             *) echo "Unknown package $pkg"; exit 1 ;;
           esac
           echo "package=$pkg" >> "$GITHUB_OUTPUT"

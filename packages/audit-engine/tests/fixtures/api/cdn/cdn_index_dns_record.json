@@ -1,0 +1,165 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": [
+    {
+      "zone": "example.local",
+      "ttl": 3600,
+      "type": "A",
+      "host": "@",
+      "proxy": "cdn-smart-caching",
+      "records": [
+        {
+          "content": "1.2.3.4",
+          "disabled": false,
+          "port": null,
+          "weight": null,
+          "priority": null,
+          "flags": null,
+          "tag": null,
+          "serial": null,
+          "refresh": null,
+          "minimum": null
+        }
+      ]
+    },
+    {
+      "zone": "example.local",
+      "ttl": 3600,
+      "type": "A",
+      "host": "sub",
+      "proxy": "cdn-smart-caching",
+      "records": [
+        {
+          "content": "5.6.7.8",
+          "disabled": false,
+          "port": null,
+          "weight": null,
+          "priority": null,
+          "flags": null,
+          "tag": null,
+          "serial": null,
+          "refresh": null,
+          "minimum": null
+        }
+      ]
+    },
+    {
+      "zone": "example.local",
+      "ttl": 3600,
+      "type": "CAA",
+      "host": "caasub",
+      "proxy": null,
+      "records": [
+        {
+          "content": "\"letsencrypt.org\"",
+          "disabled": false,
+          "port": null,
+          "weight": null,
+          "priority": null,
+          "flags": 0,
+          "tag": "issue",
+          "serial": null,
+          "refresh": null,
+          "minimum": null
+        }
+      ]
+    },
+    {
+      "zone": "example.local",
+      "ttl": 3740,
+      "type": "CNAME",
+      "host": "subcname",
+      "proxy": null,
+      "records": [
+        {
+          "content": "test.com.",
+          "disabled": false,
+          "port": null,
+          "weight": null,
+          "priority": null,
+          "flags": null,
+          "tag": null,
+          "serial": null,
+          "refresh": null,
+          "minimum": null
+        }
+      ]
+    },
+    {
+      "zone": "example.local",
+      "ttl": 3600,
+      "type": "MX",
+      "host": "@",
+      "proxy": null,
+      "records": [
+        {
+          "content": "mail.example.local.",
+          "disabled": false,
+          "port": null,
+          "weight": null,
+          "priority": 10,
+          "flags": null,
+          "tag": null,
+          "serial": null,
+          "refresh": null,
+          "minimum": null
+        }
+      ]
+    },
+    {
+      "zone": "example.local",
+      "ttl": 3600,
+      "type": "NS",
+      "host": "@",
+      "proxy": null,
+      "records": [
+        {
+          "content": "ns1.example.org.",
+          "disabled": false,
+          "port": null,
+          "weight": null,
+          "priority": null,
+          "flags": null,
+          "tag": null,
+          "serial": null,
+          "refresh": null,
+          "minimum": null
+        },
+        {
+          "content": "ns2.example.org.",
+          "disabled": false,
+          "port": null,
+          "weight": null,
+          "priority": null,
+          "flags": null,
+          "tag": null,
+          "serial": null,
+          "refresh": null,
+          "minimum": null
+        }
+      ]
+    },
+    {
+      "zone": "example.local",
+      "ttl": 3600,
+      "type": "SRV",
+      "host": "_sip_tcp",
+      "proxy": null,
+      "records": [
+        {
+          "content": "sipserver.example.local.",
+          "disabled": false,
+          "port": 5060,
+          "weight": 5,
+          "priority": 0,
+          "flags": null,
+          "tag": null,
+          "serial": null,
+          "refresh": null,
+          "minimum": null
+        }
+      ]
+    }
+  ]
+}

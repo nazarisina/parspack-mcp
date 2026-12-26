@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": {
+    "developer_mode": false,
+    "maintenance_mode": false,
+    "ignore_query_string": false,
+    "cache_rule": "cdn-static-caching",
+    "edge_cache_ttl": 3600,
+    "origin_offline": true,
+    "enable_cache_per_user_agent": true
+  }
+}

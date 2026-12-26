@@ -1,0 +1,16 @@
+{
+  "actions": [
+    {
+      "id": 1468517,
+      "status": "success",
+      "type": "create_vm",
+      "started_at": "2024-10-30T13:35:38+00:00",
+      "completed_at": "-0001-11-30T00:00:00+00:00",
+      "resource_id": "500113",
+      "resource_type": "vm",
+      "region": null,
+      "region_slug": "",
+      "description": ""
+    }
+  ]
+}

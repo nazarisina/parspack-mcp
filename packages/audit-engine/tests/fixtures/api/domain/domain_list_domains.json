@@ -1,0 +1,69 @@
+{
+  "status": "success",
+  "message": "Domains fetched successfully",
+  "data": [
+    {
+      "id": "aBc12XyZ9pQm",
+      "domain_id": 1,
+      "order_id": 100,
+      "regtype": "Register",
+      "domain": "example.com",
+      "regperiod": "1",
+      "invoice_id": "0",
+      "status": "Active",
+      "regdate": "2024-06-01",
+      "nextduedate": "2025-06-01",
+      "expirydate": "2025-06-01",
+      "retryable": false,
+      "transfer_fail_reason": null,
+      "payment_status": "Paid",
+      "checkable": true,
+      "register_params": {
+        "contact": {
+          "required": false,
+          "contact_id": 1
+        }
+      }
+    },
+    {
+      "id": "dEf34UvW2nRs",
+      "domain_id": 2,
+      "order_id": 101,
+      "regtype": "Transfer",
+      "domain": "example.net",
+      "regperiod": "1",
+      "invoice_id": "5001",
+      "status": "Pending",
+      "regdate": "",
+      "nextduedate": "2025-01-01",
+      "expirydate": "",
+      "retryable": true,
+      "transfer_fail_reason": null,
+      "payment_status": "Unpaid",
+      "checkable": false,
+      "transfer_params": {
+        "contact": {
+          "required": false,
+          "contact_id": null
+        },
+        "epp": {
+          "required": true
+        }
+      }
+    }
+  ],
+  "links": {
+    "first": "",
+    "last": "",
+    "perv": "",
+    "next": ""
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "per_page": 20,
+    "to": 2,
+    "total": 2
+  }
+}

@@ -1,0 +1,15 @@
+Parspack audit  ·  2026-12-26 10:00 UTC  ·  0 resources, 0 requests, 0 s
+
+  Grade  N/A    Score -
+
+  Product        Score  Grade          Category     Score  Grade
+  Cloud Server       -  N/A            Security         -  N/A
+  CDN                -  N/A            Reliability      -  N/A
+  SSL                -  N/A            Cost             -  N/A
+  Domains            -  N/A            Hygiene          -  N/A
+  Hosting            -  not selected
+  PaaS               -  not selected
+
+  0 critical   0 high   0 medium   0 low   0 info
+
+  No open findings.

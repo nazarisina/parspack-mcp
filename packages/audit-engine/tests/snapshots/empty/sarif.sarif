@@ -1,0 +1,987 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "parspack-auditor",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/nazarisina/parspack-mcp/tree/main/packages/auditor#readme",
+          "rules": [
+            {
+              "id": "SRV-001",
+              "name": "VmWithAPublicIpHasNoFirewallAttached",
+              "shortDescription": {
+                "text": "VM with a public IP has no firewall attached"
+              },
+              "fullDescription": {
+                "text": "A VM reachable on a public IP without a cloud firewall exposes every listening service to the internet. Host firewalls are often missing or disabled by images and scripts. A cloud firewall is a second, centrally visible layer."
+              },
+              "help": {
+                "text": "A VM reachable on a public IP without a cloud firewall exposes every listening service to the internet. Host firewalls are often missing or disabled by images and scripts. A cloud firewall is a second, centrally visible layer.\n\nRemediation: Attach a firewall that allows only the ports the VM serves (operation server_add_vms_to_a_firewall with firewall_id and vm_ids [\"<id>\"]).\n\nReferences:\n- https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices",
+                "markdown": "A VM reachable on a public IP without a cloud firewall exposes every listening service to the internet. Host firewalls are often missing or disabled by images and scripts. A cloud firewall is a second, centrally visible layer.\n\n**Remediation:** Attach a firewall that allows only the ports the VM serves (operation server_add_vms_to_a_firewall with firewall_id and vm_ids [\"<id>\"]).\n\nReferences:\n- https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-001-vm-with-a-public-ip-has-no-firewall-attached",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "server",
+                  "network",
+                  "security"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "SRV-002",
+              "name": "SshPort22IsOpenToTheInternet",
+              "shortDescription": {
+                "text": "SSH (port 22) is open to the internet"
+              },
+              "fullDescription": {
+                "text": "SSH open to the whole internet receives constant password-guessing and exploit traffic. A leaked key or a weak password is then enough to take over the VM. Limiting the source addresses removes almost all of that exposure."
+              },
+              "help": {
+                "text": "SSH open to the whole internet receives constant password-guessing and exploit traffic. A leaked key or a weak password is then enough to take over the VM. Limiting the source addresses removes almost all of that exposure.\n\nRemediation: Restrict SSH to office or VPN addresses, or reach the VM through a bastion.\n\nReferences:\n- https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices",
+                "markdown": "SSH open to the whole internet receives constant password-guessing and exploit traffic. A leaked key or a weak password is then enough to take over the VM. Limiting the source addresses removes almost all of that exposure.\n\n**Remediation:** Restrict SSH to office or VPN addresses, or reach the VM through a bastion.\n\nReferences:\n- https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-002-ssh-port-22-is-open-to-the-internet",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "server",
+                  "network",
+                  "security"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "SRV-003",
+              "name": "RdpPort3389IsOpenToTheInternet",
+              "shortDescription": {
+                "text": "RDP (port 3389) is open to the internet"
+              },
+              "fullDescription": {
+                "text": "RDP exposed to the internet is one of the most common initial access paths for ransomware. It is scanned continuously and has a history of pre-authentication vulnerabilities."
+              },
+              "help": {
+                "text": "RDP exposed to the internet is one of the most common initial access paths for ransomware. It is scanned continuously and has a history of pre-authentication vulnerabilities.\n\nRemediation: Restrict RDP to known addresses or put it behind a VPN.\n\nReferences:\n- https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices",
+                "markdown": "RDP exposed to the internet is one of the most common initial access paths for ransomware. It is scanned continuously and has a history of pre-authentication vulnerabilities.\n\n**Remediation:** Restrict RDP to known addresses or put it behind a VPN.\n\nReferences:\n- https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-003-rdp-port-3389-is-open-to-the-internet",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "server",
+                  "network",
+                  "security"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "SRV-004",
+              "name": "DatabaseOrCachePortOpenToTheInternet",
+              "shortDescription": {
+                "text": "Database or cache port open to the internet"
+              },
+              "fullDescription": {
+                "text": "Databases, caches and admin services such as MySQL, PostgreSQL, Redis, MongoDB, Elasticsearch, Docker and VNC are not meant to face the internet. Exposed instances are found by scanners within hours and are routinely wiped or ransomed."
+              },
+              "help": {
+                "text": "Databases, caches and admin services such as MySQL, PostgreSQL, Redis, MongoDB, Elasticsearch, Docker and VNC are not meant to face the internet. Exposed instances are found by scanners within hours and are routinely wiped or ransomed.\n\nRemediation: Remove the rule; reach databases over the VPC private network.\n\nReferences:\n- https://owasp.org/www-project-top-ten/",
+                "markdown": "Databases, caches and admin services such as MySQL, PostgreSQL, Redis, MongoDB, Elasticsearch, Docker and VNC are not meant to face the internet. Exposed instances are found by scanners within hours and are routinely wiped or ransomed.\n\n**Remediation:** Remove the rule; reach databases over the VPC private network.\n\nReferences:\n- https://owasp.org/www-project-top-ten/"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-004-database-or-cache-port-open-to-the-internet",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "server",
+                  "network",
+                  "security"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "SRV-005",
+              "name": "FirewallAllowsAllPortsFromTheInternet",
+              "shortDescription": {
+                "text": "Firewall allows all ports from the internet"
+              },
+              "fullDescription": {
+                "text": "An inbound rule that allows every port from anywhere makes the firewall a no-op for that protocol. Every service on the attached VMs, including ones started by accident, is reachable from the internet."
+              },
+              "help": {
+                "text": "An inbound rule that allows every port from anywhere makes the firewall a no-op for that protocol. Every service on the attached VMs, including ones started by accident, is reachable from the internet.\n\nRemediation: Replace the rule with rules for the specific ports in use.\n\nReferences:\n- https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices",
+                "markdown": "An inbound rule that allows every port from anywhere makes the firewall a no-op for that protocol. Every service on the attached VMs, including ones started by accident, is reachable from the internet.\n\n**Remediation:** Replace the rule with rules for the specific ports in use.\n\nReferences:\n- https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-005-firewall-allows-all-ports-from-the-internet",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "server",
+                  "network",
+                  "security"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "SRV-006",
+              "name": "AutomatedBackupsAreDisabledOnARunningVm",
+              "shortDescription": {
+                "text": "Automated backups are disabled on a running VM"
+              },
+              "fullDescription": {
+                "text": "Without automated backups a disk failure, a bad deployment or a compromise can lose all data on the VM. Backups taken by the platform are independent of the VM's own state and cost little compared to a rebuild."
+              },
+              "help": {
+                "text": "Without automated backups a disk failure, a bad deployment or a compromise can lose all data on the VM. Backups taken by the platform are independent of the VM's own state and cost little compared to a rebuild.\n\nRemediation: Enable automated backups (billable).",
+                "markdown": "Without automated backups a disk failure, a bad deployment or a compromise can lose all data on the VM. Backups taken by the platform are independent of the VM's own state and cost little compared to a rebuild.\n\n**Remediation:** Enable automated backups (billable)."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-006-automated-backups-are-disabled-on-a-running-vm",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "server",
+                  "backup"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "SRV-007",
+              "name": "RunningVmHasNoBackupOrSnapshotAtAll",
+              "shortDescription": {
+                "text": "Running VM has no backup or snapshot at all"
+              },
+              "fullDescription": {
+                "text": "The VM has no automated backups, no stored backup and no snapshot, so there is no restore point of any kind. Any data loss on it is permanent."
+              },
+              "help": {
+                "text": "The VM has no automated backups, no stored backup and no snapshot, so there is no restore point of any kind. Any data loss on it is permanent.\n\nRemediation: Take a snapshot now and enable backups.",
+                "markdown": "The VM has no automated backups, no stored backup and no snapshot, so there is no restore point of any kind. Any data loss on it is permanent.\n\n**Remediation:** Take a snapshot now and enable backups."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-007-running-vm-has-no-backup-or-snapshot-at-all",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "server",
+                  "backup"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "SRV-008",
+              "name": "PoweredOffVmIsStillBilled",
+              "shortDescription": {
+                "text": "Powered-off VM is still billed"
+              },
+              "fullDescription": {
+                "text": "A stopped VM keeps its disk, IP and size reserved and is billed as if it were running. VMs left off for a long time are usually forgotten."
+              },
+              "help": {
+                "text": "A stopped VM keeps its disk, IP and size reserved and is billed as if it were running. VMs left off for a long time are usually forgotten.\n\nRemediation: A powered-off VM is still billed. Snapshot and delete it, or power it on.",
+                "markdown": "A stopped VM keeps its disk, IP and size reserved and is billed as if it were running. VMs left off for a long time are usually forgotten.\n\n**Remediation:** A powered-off VM is still billed. Snapshot and delete it, or power it on."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-008-powered-off-vm-is-still-billed",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "cost",
+                  "server"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "SRV-009",
+              "name": "VmRunsAnOperatingSystemPastEndOfLife",
+              "shortDescription": {
+                "text": "VM runs an operating system past end of life"
+              },
+              "fullDescription": {
+                "text": "An operating system past its end of life gets no security updates, so every new vulnerability in its kernel and packages stays open. The longer it has been unsupported, the more public exploits apply to it."
+              },
+              "help": {
+                "text": "An operating system past its end of life gets no security updates, so every new vulnerability in its kernel and packages stays open. The longer it has been unsupported, the more public exploits apply to it.\n\nRemediation: Rebuild the VM on a supported release or migrate the workload.\n\nReferences:\n- https://ubuntu.com/about/release-cycle\n- https://wiki.debian.org/LTS\n- https://www.centos.org/centos-linux-eol/",
+                "markdown": "An operating system past its end of life gets no security updates, so every new vulnerability in its kernel and packages stays open. The longer it has been unsupported, the more public exploits apply to it.\n\n**Remediation:** Rebuild the VM on a supported release or migrate the workload.\n\nReferences:\n- https://ubuntu.com/about/release-cycle\n- https://wiki.debian.org/LTS\n- https://www.centos.org/centos-linux-eol/"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-009-vm-runs-an-operating-system-past-end-of-life",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "server",
+                  "expiry",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "SRV-012",
+              "name": "ReservedIpIsNotAssignedToAnyVm",
+              "shortDescription": {
+                "text": "Reserved IP is not assigned to any VM"
+              },
+              "fullDescription": {
+                "text": "A reserved IP that is not attached to a VM is billed without serving anything. It is often left behind after a VM was deleted."
+              },
+              "help": {
+                "text": "A reserved IP that is not attached to a VM is billed without serving anything. It is often left behind after a VM was deleted.\n\nRemediation: Assign it to a VM or release it; unassigned reserved IPs are billed.",
+                "markdown": "A reserved IP that is not attached to a VM is billed without serving anything. It is often left behind after a VM was deleted.\n\n**Remediation:** Assign it to a VM or release it; unassigned reserved IPs are billed."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-012-reserved-ip-is-not-assigned-to-any-vm",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "cost",
+                  "server"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "SRV-013",
+              "name": "SshKeyUsesAWeakAlgorithmOrKeySize",
+              "shortDescription": {
+                "text": "SSH key uses a weak algorithm or key size"
+              },
+              "fullDescription": {
+                "text": "DSA keys are disabled by default in current OpenSSH and RSA keys under 2048 bits are below current recommendations. A weak key can be factored or brute-forced, giving access to every VM it is installed on."
+              },
+              "help": {
+                "text": "DSA keys are disabled by default in current OpenSSH and RSA keys under 2048 bits are below current recommendations. A weak key can be factored or brute-forced, giving access to every VM it is installed on.\n\nRemediation: Replace it with an ed25519 key and remove the weak one.\n\nReferences:\n- https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final",
+                "markdown": "DSA keys are disabled by default in current OpenSSH and RSA keys under 2048 bits are below current recommendations. A weak key can be factored or brute-forced, giving access to every VM it is installed on.\n\n**Remediation:** Replace it with an ed25519 key and remove the weak one.\n\nReferences:\n- https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-013-ssh-key-uses-a-weak-algorithm-or-key-size",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "server",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "SRV-015",
+              "name": "FirewallChangeFailedOrIsStillPending",
+              "shortDescription": {
+                "text": "Firewall change failed or is still pending"
+              },
+              "fullDescription": {
+                "text": "A firewall whose last change failed or is still pending does not enforce the rules shown in the panel. Traffic may be allowed that the rules deny, or blocked that they allow."
+              },
+              "help": {
+                "text": "A firewall whose last change failed or is still pending does not enforce the rules shown in the panel. Traffic may be allowed that the rules deny, or blocked that they allow.\n\nRemediation: The last change was not applied; re-apply the rules and check the firewall.",
+                "markdown": "A firewall whose last change failed or is still pending does not enforce the rules shown in the panel. Traffic may be allowed that the rules deny, or blocked that they allow.\n\n**Remediation:** The last change was not applied; re-apply the rules and check the firewall."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#srv-015-firewall-change-failed-or-is-still-pending",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "server",
+                  "network"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CDN-001",
+              "name": "HstsIsDisabled",
+              "shortDescription": {
+                "text": "HSTS is disabled"
+              },
+              "fullDescription": {
+                "text": "Without HSTS a browser's first request to the site can go over plain HTTP, where an attacker on the network can downgrade or intercept it. HSTS tells browsers to use HTTPS only, for the max-age period."
+              },
+              "help": {
+                "text": "Without HSTS a browser's first request to the site can go over plain HTTP, where an attacker on the network can downgrade or intercept it. HSTS tells browsers to use HTTPS only, for the max-age period.\n\nRemediation: Enable HSTS once every subdomain serves HTTPS.\n\nReferences:\n- https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security",
+                "markdown": "Without HSTS a browser's first request to the site can go over plain HTTP, where an attacker on the network can downgrade or intercept it. HSTS tells browsers to use HTTPS only, for the max-age period.\n\n**Remediation:** Enable HSTS once every subdomain serves HTTPS.\n\nReferences:\n- https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-001-hsts-is-disabled",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "tls",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CDN-003",
+              "name": "MinimumTlsVersionIsBelow12",
+              "shortDescription": {
+                "text": "Minimum TLS version is below 1.2"
+              },
+              "fullDescription": {
+                "text": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and lack modern cipher suites. Allowing them lets a client or attacker negotiate a weak connection, and fails PCI DSS and most security baselines."
+              },
+              "help": {
+                "text": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and lack modern cipher suites. Allowing them lets a client or attacker negotiate a weak connection, and fails PCI DSS and most security baselines.\n\nRemediation: Set the minimum TLS version to 1.2.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc8996\n- https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+                "markdown": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and lack modern cipher suites. Allowing them lets a client or attacker negotiate a weak connection, and fails PCI DSS and most security baselines.\n\n**Remediation:** Set the minimum TLS version to 1.2.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc8996\n- https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-003-minimum-tls-version-is-below-12",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "tls",
+                  "security"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "CDN-004",
+              "name": "HttpIsNotRedirectedToHttps",
+              "shortDescription": {
+                "text": "HTTP is not redirected to HTTPS"
+              },
+              "fullDescription": {
+                "text": "When plain HTTP is served instead of redirected, visitors who type the bare domain or follow an old link use an unencrypted connection. Cookies and form data can then be read or changed in transit."
+              },
+              "help": {
+                "text": "When plain HTTP is served instead of redirected, visitors who type the bare domain or follow an old link use an unencrypted connection. Cookies and form data can then be read or changed in transit.\n\nRemediation: Turn on the HTTPS redirect.\n\nReferences:\n- https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/TLS",
+                "markdown": "When plain HTTP is served instead of redirected, visitors who type the bare domain or follow an old link use an unencrypted connection. Cookies and form data can then be read or changed in transit.\n\n**Remediation:** Turn on the HTTPS redirect.\n\nReferences:\n- https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/TLS"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-004-http-is-not-redirected-to-https",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "tls",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CDN-005",
+              "name": "DdosProtectionActionIsSetToNone",
+              "shortDescription": {
+                "text": "DDoS protection action is set to none"
+              },
+              "fullDescription": {
+                "text": "With the DDoS action set to none, the CDN passes attack traffic to the origin without a challenge. A JavaScript challenge stops most automated floods without affecting real visitors."
+              },
+              "help": {
+                "text": "With the DDoS action set to none, the CDN passes attack traffic to the origin without a challenge. A JavaScript challenge stops most automated floods without affecting real visitors.\n\nRemediation: Set the DDoS action to a JavaScript challenge (js).\n\nReferences:\n- https://www.cisa.gov/news-events/news/understanding-denial-service-attacks",
+                "markdown": "With the DDoS action set to none, the CDN passes attack traffic to the origin without a challenge. A JavaScript challenge stops most automated floods without affecting real visitors.\n\n**Remediation:** Set the DDoS action to a JavaScript challenge (js).\n\nReferences:\n- https://www.cisa.gov/news-events/news/understanding-denial-service-attacks"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-005-ddos-protection-action-is-set-to-none",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CDN-006",
+              "name": "NoRateLimitOnLoginOrApiPaths",
+              "shortDescription": {
+                "text": "No rate limit on login or API paths"
+              },
+              "fullDescription": {
+                "text": "Login, registration and API endpoints are the targets of credential stuffing and brute-force attacks. A rate-limit rule at the edge slows these attacks down before they reach the application."
+              },
+              "help": {
+                "text": "Login, registration and API endpoints are the targets of credential stuffing and brute-force attacks. A rate-limit rule at the edge slows these attacks down before they reach the application.\n\nRemediation: Add a rate-limit rule for the login and API paths (operation cdn_store_rate_limit_rule).\n\nReferences:\n- https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks",
+                "markdown": "Login, registration and API endpoints are the targets of credential stuffing and brute-force attacks. A rate-limit rule at the edge slows these attacks down before they reach the application.\n\n**Remediation:** Add a rate-limit rule for the login and API paths (operation cdn_store_rate_limit_rule).\n\nReferences:\n- https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-006-no-rate-limit-on-login-or-api-paths",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CDN-007",
+              "name": "WebApplicationFirewallIsNotAvailableOnThisPlan",
+              "shortDescription": {
+                "text": "Web application firewall is not available on this plan"
+              },
+              "fullDescription": {
+                "text": "The zone's plan does not include the ModSecurity web application firewall, so injection and other application-layer attacks reach the origin unfiltered. This is informational: it depends on the plan, not on a setting."
+              },
+              "help": {
+                "text": "The zone's plan does not include the ModSecurity web application firewall, so injection and other application-layer attacks reach the origin unfiltered. This is informational: it depends on the plan, not on a setting.\n\nRemediation: The WAF is not part of this plan. Upgrade the plan if the site needs one.\n\nReferences:\n- https://owasp.org/www-project-modsecurity-core-rule-set/",
+                "markdown": "The zone's plan does not include the ModSecurity web application firewall, so injection and other application-layer attacks reach the origin unfiltered. This is informational: it depends on the plan, not on a setting.\n\n**Remediation:** The WAF is not part of this plan. Upgrade the plan if the site needs one.\n\nReferences:\n- https://owasp.org/www-project-modsecurity-core-rule-set/"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-007-web-application-firewall-is-not-available-on-this-plan",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "plan",
+                  "security"
+                ],
+                "security-severity": "0.0"
+              }
+            },
+            {
+              "id": "CDN-009",
+              "name": "UnproxiedRecordExposesTheIpOfAProxiedOrigin",
+              "shortDescription": {
+                "text": "Unproxied record exposes the IP of a proxied origin"
+              },
+              "fullDescription": {
+                "text": "A direct (unproxied) A or AAAA record that points at the same IP as a proxied record publishes the origin's address. Attackers then bypass the CDN, and with it the WAF, DDoS protection and rate limits, by connecting to the IP directly. Mail and FTP hosts are the usual cause."
+              },
+              "help": {
+                "text": "A direct (unproxied) A or AAAA record that points at the same IP as a proxied record publishes the origin's address. Attackers then bypass the CDN, and with it the WAF, DDoS protection and rate limits, by connecting to the IP directly. Mail and FTP hosts are the usual cause.\n\nRemediation: The origin behind the CDN can be found through this record. Proxy it, or move the service (mail, FTP, panel) to a different IP than the web origin.\n\nReferences:\n- https://developer.mozilla.org/en-US/docs/Glossary/CDN",
+                "markdown": "A direct (unproxied) A or AAAA record that points at the same IP as a proxied record publishes the origin's address. Attackers then bypass the CDN, and with it the WAF, DDoS protection and rate limits, by connecting to the IP directly. Mail and FTP hosts are the usual cause.\n\n**Remediation:** The origin behind the CDN can be found through this record. Proxy it, or move the service (mail, FTP, panel) to a different IP than the web origin.\n\nReferences:\n- https://developer.mozilla.org/en-US/docs/Glossary/CDN"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-009-unproxied-record-exposes-the-ip-of-a-proxied-origin",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "dns",
+                  "network",
+                  "security"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "CDN-010",
+              "name": "MailServerRecordIsProxiedThroughTheCdn",
+              "shortDescription": {
+                "text": "Mail server record is proxied through the CDN"
+              },
+              "fullDescription": {
+                "text": "The CDN proxies only HTTP and HTTPS. When the host an MX record points to is proxied, its name resolves to CDN edge addresses that do not accept SMTP, so incoming mail is delayed or bounced."
+              },
+              "help": {
+                "text": "The CDN proxies only HTTP and HTTPS. When the host an MX record points to is proxied, its name resolves to CDN edge addresses that do not accept SMTP, so incoming mail is delayed or bounced.\n\nRemediation: Mail cannot pass through an HTTP proxy. Set the mail host's record to direct.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc5321",
+                "markdown": "The CDN proxies only HTTP and HTTPS. When the host an MX record points to is proxied, its name resolves to CDN edge addresses that do not accept SMTP, so incoming mail is delayed or bounced.\n\n**Remediation:** Mail cannot pass through an HTTP proxy. Set the mail host's record to direct.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc5321"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-010-mail-server-record-is-proxied-through-the-cdn",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "cdn",
+                  "email",
+                  "dns"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "CDN-011",
+              "name": "WildcardRecordIsProxied",
+              "shortDescription": {
+                "text": "Wildcard record is proxied"
+              },
+              "fullDescription": {
+                "text": "A proxied wildcard sends every subdomain, including ones nobody configured, through the CDN to the origin. This widens the attack surface and hides typos and stale names."
+              },
+              "help": {
+                "text": "A proxied wildcard sends every subdomain, including ones nobody configured, through the CDN to the origin. This widens the attack surface and hides typos and stale names.\n\nRemediation: Every unknown subdomain is routed to the origin. Replace the wildcard with explicit records, or make it direct.",
+                "markdown": "A proxied wildcard sends every subdomain, including ones nobody configured, through the CDN to the origin. This widens the attack surface and hides typos and stale names.\n\n**Remediation:** Every unknown subdomain is routed to the origin. Replace the wildcard with explicit records, or make it direct."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-011-wildcard-record-is-proxied",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "dns",
+                  "security"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "CDN-012",
+              "name": "StaleAcmeValidationRecord",
+              "shortDescription": {
+                "text": "Stale ACME validation record"
+              },
+              "fullDescription": {
+                "text": "An _acme-challenge TXT record is only needed while a certificate order is being validated. Left behind it clutters the zone and documents past validations; no pending SSL order in this account needs it."
+              },
+              "help": {
+                "text": "An _acme-challenge TXT record is only needed while a certificate order is being validated. Left behind it clutters the zone and documents past validations; no pending SSL order in this account needs it.\n\nRemediation: The validation it served is finished. Delete it (operation cdn_delete_dns_record, destructive).\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc8555#section-8.4",
+                "markdown": "An _acme-challenge TXT record is only needed while a certificate order is being validated. Left behind it clutters the zone and documents past validations; no pending SSL order in this account needs it.\n\n**Remediation:** The validation it served is finished. Delete it (operation cdn_delete_dns_record, destructive).\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc8555#section-8.4"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-012-stale-acme-validation-record",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "hygiene",
+                  "cdn",
+                  "dns",
+                  "cross-product"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "CDN-013",
+              "name": "DnssecIsDisabled",
+              "shortDescription": {
+                "text": "DNSSEC is disabled"
+              },
+              "fullDescription": {
+                "text": "Without DNSSEC, resolvers cannot verify that answers for the zone are authentic, so a cache-poisoning attack can redirect visitors or mail. Enabling it signs the zone; the DS record at the registrar completes the chain."
+              },
+              "help": {
+                "text": "Without DNSSEC, resolvers cannot verify that answers for the zone are authentic, so a cache-poisoning attack can redirect visitors or mail. Enabling it signs the zone; the DS record at the registrar completes the chain.\n\nRemediation: Enable DNSSEC and add the DS record at the registrar.\n\nReferences:\n- https://www.icann.org/resources/pages/dnssec-what-is-it-why-important-2019-03-05-en",
+                "markdown": "Without DNSSEC, resolvers cannot verify that answers for the zone are authentic, so a cache-poisoning attack can redirect visitors or mail. Enabling it signs the zone; the DS record at the registrar completes the chain.\n\n**Remediation:** Enable DNSSEC and add the DS record at the registrar.\n\nReferences:\n- https://www.icann.org/resources/pages/dnssec-what-is-it-why-important-2019-03-05-en"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-013-dnssec-is-disabled",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "dns",
+                  "security"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "CDN-014",
+              "name": "MailDomainHasAMissingOrWeakSpfRecord",
+              "shortDescription": {
+                "text": "Mail domain has a missing or weak SPF record"
+              },
+              "fullDescription": {
+                "text": "SPF lists the servers allowed to send mail for the domain. Without exactly one valid SPF record, receivers cannot reject forged mail, so the domain is easy to spoof for phishing, and legitimate mail is more likely to land in spam."
+              },
+              "help": {
+                "text": "SPF lists the servers allowed to send mail for the domain. Without exactly one valid SPF record, receivers cannot reject forged mail, so the domain is easy to spoof for phishing, and legitimate mail is more likely to land in spam.\n\nRemediation: Publish exactly one SPF record ending in -all or ~all.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc7208",
+                "markdown": "SPF lists the servers allowed to send mail for the domain. Without exactly one valid SPF record, receivers cannot reject forged mail, so the domain is easy to spoof for phishing, and legitimate mail is more likely to land in spam.\n\n**Remediation:** Publish exactly one SPF record ending in -all or ~all.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc7208"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-014-mail-domain-has-a-missing-or-weak-spf-record",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "email",
+                  "dns",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CDN-015",
+              "name": "MailDomainHasNoDmarcPolicyOrOnlyPNone",
+              "shortDescription": {
+                "text": "Mail domain has no DMARC policy or only p=none"
+              },
+              "fullDescription": {
+                "text": "DMARC tells receivers what to do with mail that fails SPF and DKIM and where to send reports. Without it, or with p=none, spoofed mail using the domain is still delivered."
+              },
+              "help": {
+                "text": "DMARC tells receivers what to do with mail that fails SPF and DKIM and where to send reports. Without it, or with p=none, spoofed mail using the domain is still delivered.\n\nRemediation: Publish DMARC: start with p=none and reports, then move to quarantine.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc7489",
+                "markdown": "DMARC tells receivers what to do with mail that fails SPF and DKIM and where to send reports. Without it, or with p=none, spoofed mail using the domain is still delivered.\n\n**Remediation:** Publish DMARC: start with p=none and reports, then move to quarantine.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc7489"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-015-mail-domain-has-no-dmarc-policy-or-only-pnone",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "email",
+                  "dns",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CDN-016",
+              "name": "MailDomainHasNoDkimRecord",
+              "shortDescription": {
+                "text": "Mail domain has no DKIM record"
+              },
+              "fullDescription": {
+                "text": "DKIM signs outgoing mail so receivers can verify it was not forged or altered. Without a DKIM key in DNS, DMARC can only rely on SPF, which breaks on forwarding."
+              },
+              "help": {
+                "text": "DKIM signs outgoing mail so receivers can verify it was not forged or altered. Without a DKIM key in DNS, DMARC can only rely on SPF, which breaks on forwarding.\n\nRemediation: Publish the DKIM key your mail provider gives you.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc6376",
+                "markdown": "DKIM signs outgoing mail so receivers can verify it was not forged or altered. Without a DKIM key in DNS, DMARC can only rely on SPF, which breaks on forwarding.\n\n**Remediation:** Publish the DKIM key your mail provider gives you.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc6376"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-016-mail-domain-has-no-dkim-record",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "email",
+                  "dns",
+                  "security"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "CDN-017",
+              "name": "CdnConnectsToTheOriginOverPlainHttp",
+              "shortDescription": {
+                "text": "CDN connects to the origin over plain HTTP"
+              },
+              "fullDescription": {
+                "text": "With the edge-to-origin connection set to HTTP, traffic between the CDN and the server is unencrypted even when visitors see HTTPS. Anyone on that path can read or change it."
+              },
+              "help": {
+                "text": "With the edge-to-origin connection set to HTTP, traffic between the CDN and the server is unencrypted even when visitors see HTTPS. Anyone on that path can read or change it.\n\nRemediation: Serve HTTPS on the origin and set the connection to https.\n\nReferences:\n- https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+                "markdown": "With the edge-to-origin connection set to HTTP, traffic between the CDN and the server is unencrypted even when visitors see HTTPS. Anyone on that path can read or change it.\n\n**Remediation:** Serve HTTPS on the origin and set the connection to https.\n\nReferences:\n- https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-017-cdn-connects-to-the-origin-over-plain-http",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cdn",
+                  "tls",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "CDN-018",
+              "name": "DomainDoesNotUseTheZoneSAssignedNameservers",
+              "shortDescription": {
+                "text": "Domain does not use the zone's assigned nameservers"
+              },
+              "fullDescription": {
+                "text": "The zone only takes effect when the domain's nameservers point at the ones Parspack assigned. Until then DNS records, proxying and every security setting of the zone have no effect."
+              },
+              "help": {
+                "text": "The zone only takes effect when the domain's nameservers point at the ones Parspack assigned. Until then DNS records, proxying and every security setting of the zone have no effect.\n\nRemediation: Point the domain's nameservers at the assigned ones; until then no CDN setting has any effect.",
+                "markdown": "The zone only takes effect when the domain's nameservers point at the ones Parspack assigned. Until then DNS records, proxying and every security setting of the zone have no effect.\n\n**Remediation:** Point the domain's nameservers at the assigned ones; until then no CDN setting has any effect."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-018-domain-does-not-use-the-zones-assigned-nameservers",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "cdn",
+                  "dns"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "CDN-020",
+              "name": "EdgeCertificateExpiresSoonHasExpiredOrIsInError",
+              "shortDescription": {
+                "text": "Edge certificate expires soon, has expired, or is in error"
+              },
+              "fullDescription": {
+                "text": "When the edge certificate expires or fails, browsers show a full-page warning and most visitors and API clients stop. Automatic renewal can fail silently, for example after a DNS change."
+              },
+              "help": {
+                "text": "When the edge certificate expires or fails, browsers show a full-page warning and most visitors and API clients stop. Automatic renewal can fail silently, for example after a DNS change.\n\nRemediation: Renew or reissue the certificate.",
+                "markdown": "When the edge certificate expires or fails, browsers show a full-page warning and most visitors and API clients stop. Automatic renewal can fail silently, for example after a DNS change.\n\n**Remediation:** Renew or reissue the certificate."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#cdn-020-edge-certificate-expires-soon-has-expired-or-is-in-error",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "cdn",
+                  "tls",
+                  "expiry"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "SSL-001",
+              "name": "CertificateOrderIsStuckInAPendingState",
+              "shortDescription": {
+                "text": "Certificate order is stuck in a pending state"
+              },
+              "fullDescription": {
+                "text": "An order that stays pending never produces a certificate: the CSR was not submitted or domain validation did not complete. A paid order stuck this way is money spent on a certificate that is not protecting anything."
+              },
+              "help": {
+                "text": "An order that stays pending never produces a certificate: the CSR was not submitted or domain validation did not complete. A paid order stuck this way is money spent on a certificate that is not protecting anything.\n\nRemediation: Finish the order: submit the CSR, complete the validation challenge, verify (operations ssl_process_ssl_order_complete_workflow and ssl_verify_domain_ownership_challenge).",
+                "markdown": "An order that stays pending never produces a certificate: the CSR was not submitted or domain validation did not complete. A paid order stuck this way is money spent on a certificate that is not protecting anything.\n\n**Remediation:** Finish the order: submit the CSR, complete the validation challenge, verify (operations ssl_process_ssl_order_complete_workflow and ssl_verify_domain_ownership_challenge)."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#ssl-001-certificate-order-is-stuck-in-a-pending-state",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "ssl"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "SSL-003",
+              "name": "CertificateExpiresSoonOrHasExpired",
+              "shortDescription": {
+                "text": "Certificate expires soon or has expired"
+              },
+              "fullDescription": {
+                "text": "An expired certificate makes browsers and API clients refuse the connection. Purchased certificates are not renewed automatically: a new order must be issued and installed before the date."
+              },
+              "help": {
+                "text": "An expired certificate makes browsers and API clients refuse the connection. Purchased certificates are not renewed automatically: a new order must be issued and installed before the date.\n\nRemediation: Renew: create a new order and install the new certificate before the date.",
+                "markdown": "An expired certificate makes browsers and API clients refuse the connection. Purchased certificates are not renewed automatically: a new order must be issued and installed before the date.\n\n**Remediation:** Renew: create a new order and install the new certificate before the date."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#ssl-003-certificate-expires-soon-or-has-expired",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "ssl",
+                  "tls",
+                  "expiry"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "SSL-004",
+              "name": "CertificateOrderDomainLooksLikeATypoOfADomainYouOwn",
+              "shortDescription": {
+                "text": "Certificate order domain looks like a typo of a domain you own"
+              },
+              "fullDescription": {
+                "text": "The order's domain is one or two characters away from a domain this account owns, and matches none of them. A certificate for a misspelled name does not cover the real site, so the site stays unprotected while the order looks complete."
+              },
+              "help": {
+                "text": "The order's domain is one or two characters away from a domain this account owns, and matches none of them. A certificate for a misspelled name does not cover the real site, so the site stays unprotected while the order looks complete.\n\nRemediation: The order's domain looks like a typo of a domain you own. A certificate for the wrong name is useless; cancel and reorder with the right name.",
+                "markdown": "The order's domain is one or two characters away from a domain this account owns, and matches none of them. A certificate for a misspelled name does not cover the real site, so the site stays unprotected while the order looks complete.\n\n**Remediation:** The order's domain looks like a typo of a domain you own. A certificate for the wrong name is useless; cancel and reorder with the right name."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#ssl-004-certificate-order-domain-looks-like-a-typo-of-a-domain-you-own",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "ssl",
+                  "cross-product"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "DOM-001",
+              "name": "DomainRegistrationExpiresSoon",
+              "shortDescription": {
+                "text": "Domain registration expires soon"
+              },
+              "fullDescription": {
+                "text": "When a domain registration lapses, the website, mail and every service using the name stop working, and after the grace period someone else can register it. Renewal needs a paid invoice, so it should start well before the date."
+              },
+              "help": {
+                "text": "When a domain registration lapses, the website, mail and every service using the name stop working, and after the grace period someone else can register it. Renewal needs a paid invoice, so it should start well before the date.\n\nRemediation: Renew the domain (operation domain_renew_domain with domain \"<name>\" and reg_period; billable).\n\nReferences:\n- https://www.icann.org/resources/pages/registrant-rights-2013-04-03-en",
+                "markdown": "When a domain registration lapses, the website, mail and every service using the name stop working, and after the grace period someone else can register it. Renewal needs a paid invoice, so it should start well before the date.\n\n**Remediation:** Renew the domain (operation domain_renew_domain with domain \"<name>\" and reg_period; billable).\n\nReferences:\n- https://www.icann.org/resources/pages/registrant-rights-2013-04-03-en"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#dom-001-domain-registration-expires-soon",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "domain",
+                  "expiry"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "DOM-002",
+              "name": "RegistrarLockIsOff",
+              "shortDescription": {
+                "text": "Registrar lock is off"
+              },
+              "fullDescription": {
+                "text": "The registrar (transfer) lock prevents the domain from being transferred away without first unlocking it. With it off, a compromised account or a social-engineering request can move the domain to another registrar."
+              },
+              "help": {
+                "text": "The registrar (transfer) lock prevents the domain from being transferred away without first unlocking it. With it off, a compromised account or a social-engineering request can move the domain to another registrar.\n\nRemediation: Turn the registrar lock on.\n\nReferences:\n- https://www.icann.org/resources/pages/locked-2013-05-03-en",
+                "markdown": "The registrar (transfer) lock prevents the domain from being transferred away without first unlocking it. With it off, a compromised account or a social-engineering request can move the domain to another registrar.\n\n**Remediation:** Turn the registrar lock on.\n\nReferences:\n- https://www.icann.org/resources/pages/locked-2013-05-03-en"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#dom-002-registrar-lock-is-off",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "domain",
+                  "security"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "DOM-004",
+              "name": "DomainDoesNotUseTheNameserversOfItsCdnZone",
+              "shortDescription": {
+                "text": "Domain does not use the nameservers of its CDN zone"
+              },
+              "fullDescription": {
+                "text": "The domain has a CDN zone in this account, but its nameservers at the registrar point elsewhere. The zone's records and protections are then not used, or used only by some resolvers when the set is mixed."
+              },
+              "help": {
+                "text": "The domain has a CDN zone in this account, but its nameservers at the registrar point elsewhere. The zone's records and protections are then not used, or used only by some resolvers when the set is mixed.\n\nRemediation: Set the domain's nameservers to the ones assigned to its CDN zone.",
+                "markdown": "The domain has a CDN zone in this account, but its nameservers at the registrar point elsewhere. The zone's records and protections are then not used, or used only by some resolvers when the set is mixed.\n\n**Remediation:** Set the domain's nameservers to the ones assigned to its CDN zone."
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#dom-004-domain-does-not-use-the-nameservers-of-its-cdn-zone",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "domain",
+                  "cross-product",
+                  "dns"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "DOM-006",
+              "name": "DomainHasFewerThanTwoNameservers",
+              "shortDescription": {
+                "text": "Domain has fewer than two nameservers"
+              },
+              "fullDescription": {
+                "text": "DNS relies on at least two nameservers so that the domain still resolves when one is down or unreachable. With a single nameserver, any outage of it takes the website and mail offline."
+              },
+              "help": {
+                "text": "DNS relies on at least two nameservers so that the domain still resolves when one is down or unreachable. With a single nameserver, any outage of it takes the website and mail offline.\n\nRemediation: Configure at least two nameservers.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc1034",
+                "markdown": "DNS relies on at least two nameservers so that the domain still resolves when one is down or unreachable. With a single nameserver, any outage of it takes the website and mail offline.\n\n**Remediation:** Configure at least two nameservers.\n\nReferences:\n- https://www.rfc-editor.org/rfc/rfc1034"
+              },
+              "helpUri": "https://github.com/nazarisina/parspack-mcp/blob/main/packages/auditor/docs/en/rules.md#dom-006-domain-has-fewer-than-two-nameservers",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "reliability",
+                  "domain",
+                  "dns"
+                ],
+                "security-severity": "5.5"
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "parspack-audit/account/"
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "startTimeUtc": "2026-12-26T10:00:00.000Z",
+          "endTimeUtc": "2026-12-26T10:00:00.000Z"
+        }
+      ],
+      "results": []
+    }
+  ]
+}

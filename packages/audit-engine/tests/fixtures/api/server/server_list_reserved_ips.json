@@ -1,0 +1,106 @@
+{
+  "reserved_ips": [
+    {
+      "id": 27,
+      "ip": "103.75.199.81",
+      "vm": {
+        "id": "2bff-7bf0-bdff-258a",
+        "name": "test-vm",
+        "memory": 2048,
+        "vcpus": 1,
+        "disk": 100,
+        "locked": false,
+        "status": "active",
+        "kernel": null,
+        "created_at": "2025-02-04T13:00:09.000000Z",
+        "features": [],
+        "backup_ids": [],
+        "next_backup_window": null,
+        "snapshot_ids": [],
+        "image": {
+          "id": 76,
+          "name": "Ubuntu24-x64",
+          "type": "base",
+          "distribution": "ubuntu",
+          "slug": "ubuntu24-cloudinit-qcow2",
+          "public": true,
+          "regions": [],
+          "created_at": "",
+          "min_disk_size": 0,
+          "size_gigabytes": 0,
+          "description": "",
+          "tags": [],
+          "status": "available",
+          "error_message": ""
+        },
+        "volume_ids": [],
+        "size": {
+          "slug": "deVPS4",
+          "memory": 2048,
+          "vcpus": 1,
+          "disk": 100,
+          "transfer_type": "total_traffic",
+          "price_monthly": 10,
+          "price_hourly": 0.42,
+          "regions": [],
+          "description": "",
+          "id": 15,
+          "available": true
+        },
+        "size_slug": "deVPS4",
+        "networks": {
+          "v4": [
+            {
+              "ip_address": "103.75.199.81",
+              "netmask": "255.255.255.0",
+              "gateway": "103.75.199.254",
+              "type": "public"
+            },
+            {
+              "ip_address": "172.16.0.95",
+              "netmask": "255.255.0.0",
+              "gateway": "",
+              "type": "private"
+            }
+          ],
+          "v6": [
+            {
+              "ip_address": "2604:a880:400:d1::",
+              "netmask": 64,
+              "gateway": "2604:a880:400:d1::1",
+              "type": "public"
+            }
+          ]
+        },
+        "region": {
+          "name": "frankfurt",
+          "slug": "frankfurt",
+          "features": [],
+          "available": true,
+          "sizes": []
+        },
+        "tags": [],
+        "vpc_uuid": null,
+        "action": null
+      },
+      "region": {
+        "name": "frankfurt",
+        "slug": "frankfurt",
+        "features": [],
+        "available": true,
+        "sizes": []
+      },
+      "locked": false,
+      "project_id": ""
+    }
+  ],
+  "links": {
+    "pages": {
+      "next": "/v1/reserved_ips?page=1",
+      "last": "/v1/reserved_ips?page=2"
+    }
+  },
+  "meta": {
+    "total": 20
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": {
+    "receive": 0,
+    "traffic_limit": "53687091200"
+  }
+}

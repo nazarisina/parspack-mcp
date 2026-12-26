@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="parspack-audit" tests="36" failures="17" errors="0" skipped="0" time="0.000">
+  <testsuite name="Cloud Server" tests="12" failures="5" errors="0" skipped="0" time="0" timestamp="2026-12-26T10:00:00">
+    <testcase name="SRV-001 VM with a public IP has no firewall attached" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-002 SSH (port 22) is open to the internet" classname="parspack.server.security" time="0">
+      <failure message="1 resource(s)" type="high">server.firewall:2: tcp 22 from 0.0.0.0/0; attached to web-1, db-1
+  fix: Restrict SSH to office or VPN addresses, or reach the VM through a bastion.</failure>
+    </testcase>
+    <testcase name="SRV-003 RDP (port 3389) is open to the internet" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-004 Database or cache port open to the internet" classname="parspack.server.security" time="0">
+      <failure message="1 resource(s)" type="critical">server.firewall:2: tcp 3306, 6379 from 0.0.0.0/0; attached to web-1, db-1
+  fix: Remove the rule; reach databases over the VPC private network.</failure>
+    </testcase>
+    <testcase name="SRV-005 Firewall allows all ports from the internet" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-006 Automated backups are disabled on a running VM" classname="parspack.server.reliability" time="0"></testcase>
+    <testcase name="SRV-007 Running VM has no backup or snapshot at all" classname="parspack.server.reliability" time="0"></testcase>
+    <testcase name="SRV-008 Powered-off VM is still billed" classname="parspack.server.cost" time="0">
+      <failure message="1 resource(s)" type="low">server.vm:2bff-7bf0-bdff-258a: VM has been powered off for 41 days
+  fix: A powered-off VM is still billed. Snapshot and delete it, or power it on.</failure>
+    </testcase>
+    <testcase name="SRV-009 VM runs an operating system past end of life" classname="parspack.server.security" time="0"></testcase>
+    <testcase name="SRV-012 Reserved IP is not assigned to any VM" classname="parspack.server.cost" time="0">
+      <failure message="1 resource(s)" type="low">server.reserved_ip:203.0.113.40: Reserved IP 203.0.113.40 is not assigned
+  fix: Assign it to a VM or release it; unassigned reserved IPs are billed.</failure>
+    </testcase>
+    <testcase name="SRV-013 SSH key uses a weak algorithm or key size" classname="parspack.server.security" time="0">
+      <failure message="1 resource(s)" type="medium">server.ssh_key:SHA256:Zt4m1cN8pQ2wR7yB3vK9xL0sD5fG6hJ1aE2iU8oP3nY: RSA key has 1024 bits (minimum 2048)
+  fix: Replace it with an ed25519 key and remove the weak one.</failure>
+    </testcase>
+    <testcase name="SRV-015 Firewall change failed or is still pending" classname="parspack.server.reliability" time="0"></testcase>
+  </testsuite>
+  <testsuite name="CDN" tests="17" failures="9" errors="0" skipped="0" time="0" timestamp="2026-12-26T10:00:00">
+    <testcase name="CDN-001 HSTS is disabled" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-003 Minimum TLS version is below 1.2" classname="parspack.cdn.security" time="0">
+      <failure message="1 resource(s)" type="high">cdn.zone:mahshid-gallery.ir: Minimum TLS version is 1.0
+  fix: parspack cdn ssl set-min-tls mahshid-gallery.ir 1.2</failure>
+    </testcase>
+    <testcase name="CDN-004 HTTP is not redirected to HTTPS" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-005 DDoS protection action is set to none" classname="parspack.cdn.security" time="0">
+      <failure message="1 resource(s)" type="medium">cdn.zone:mahshid-gallery.ir: DDoS action is none
+  fix: parspack cdn ddos set mahshid-gallery.ir js</failure>
+    </testcase>
+    <testcase name="CDN-006 No rate limit on login or API paths" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-007 Web application firewall is not available on this plan" classname="parspack.cdn.security" time="0">
+      <system-out>cdn.zone:mahshid-gallery.ir: The free plan has no WAF
+  fix: The WAF is not part of this plan. Upgrade the plan if the site needs one.</system-out>
+    </testcase>
+    <testcase name="CDN-009 Unproxied record exposes the IP of a proxied origin" classname="parspack.cdn.security" time="0">
+      <failure message="1 resource(s)" type="high">cdn.dns_record:mahshid-gallery.ir/mail/A: mail.mahshid-gallery.ir (direct) resolves to 203.0.113.10, the IP of proxied mahshid-gallery.ir
+  fix: The origin behind the CDN can be found through this record. Proxy it, or move the service (mail, FTP, panel) to a different IP than the web origin.</failure>
+    </testcase>
+    <testcase name="CDN-010 Mail server record is proxied through the CDN" classname="parspack.cdn.reliability" time="0">
+      <failure message="1 resource(s)" type="high">cdn.dns_record:example-shop.com/@/MX: MX target mx.example-shop.com is proxied (cdn-no-caching)
+  fix: parspack cdn dns upsert example-shop.com mx A 203.0.113.50 --ttl 3600 --proxy direct</failure>
+    </testcase>
+    <testcase name="CDN-011 Wildcard record is proxied" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-012 Stale ACME validation record" classname="parspack.cdn.hygiene" time="0">
+      <failure message="1 resource(s)" type="low">cdn.dns_record:example-shop.com/_acme-challenge/TXT: _acme-challenge.example-shop.com TXT is not needed by any pending SSL order
+  fix: The validation it served is finished. Delete it (operation cdn_delete_dns_record, destructive).</failure>
+    </testcase>
+    <testcase name="CDN-013 DNSSEC is disabled" classname="parspack.cdn.security" time="0">
+      <failure message="2 resource(s)" type="low">cdn.zone:client-portal.ir: DNSSEC is disabled
+  fix: parspack call cdn_update_dns_sec_status --param zone_uuid=123e4567-e89b-12d3-a456-426614174003 --param enabled=true
+cdn.zone:mahshid-gallery.ir: DNSSEC is disabled
+  fix: parspack call cdn_update_dns_sec_status --param zone_uuid=123e4567-e89b-12d3-a456-426614174000 --param enabled=true</failure>
+    </testcase>
+    <testcase name="CDN-014 Mail domain has a missing or weak SPF record" classname="parspack.cdn.security" time="0">
+      <failure message="1 resource(s)" type="medium">cdn.zone:mahshid-gallery.ir: No SPF record
+  fix: Publish exactly one SPF record ending in -all or ~all.</failure>
+    </testcase>
+    <testcase name="CDN-015 Mail domain has no DMARC policy or only p=none" classname="parspack.cdn.security" time="0">
+      <failure message="2 resource(s)" type="medium">cdn.zone:mahshid-gallery.ir: No DMARC record
+  fix: Publish DMARC: start with p=none and reports, then move to quarantine.
+cdn.zone:example-shop.com: DMARC policy is p=none
+  fix: Publish DMARC: start with p=none and reports, then move to quarantine.</failure>
+    </testcase>
+    <testcase name="CDN-016 Mail domain has no DKIM record" classname="parspack.cdn.security" time="0">
+      <failure message="1 resource(s)" type="low">cdn.zone:mahshid-gallery.ir: No DKIM record (no *._domainkey TXT or CNAME)
+  fix: Publish the DKIM key your mail provider gives you.</failure>
+    </testcase>
+    <testcase name="CDN-017 CDN connects to the origin over plain HTTP" classname="parspack.cdn.security" time="0"></testcase>
+    <testcase name="CDN-018 Domain does not use the zone&apos;s assigned nameservers" classname="parspack.cdn.reliability" time="0"></testcase>
+    <testcase name="CDN-020 Edge certificate expires soon, has expired, or is in error" classname="parspack.cdn.reliability" time="0"></testcase>
+  </testsuite>
+  <testsuite name="SSL" tests="3" failures="2" errors="0" skipped="0" time="0" timestamp="2026-12-26T10:00:00">
+    <testcase name="SSL-001 Certificate order is stuck in a pending state" classname="parspack.ssl.reliability" time="0">
+      <failure message="2 resource(s)" type="high">ssl.order:07e0-32ff-f210-b126: Order has been in status &quot;first&quot; for 12 days (paid)
+  fix: Finish the order: submit the CSR, complete the validation challenge, verify (operations ssl_process_ssl_order_complete_workflow and ssl_verify_domain_ownership_challenge).
+ssl.order:0ab3-9f99-c543-e459: Order has been in status &quot;on_hold&quot; for 30 days
+  fix: Finish the order: submit the CSR, complete the validation challenge, verify (operations ssl_process_ssl_order_complete_workflow and ssl_verify_domain_ownership_challenge).</failure>
+    </testcase>
+    <testcase name="SSL-003 Certificate expires soon or has expired" classname="parspack.ssl.reliability" time="0"></testcase>
+    <testcase name="SSL-004 Certificate order domain looks like a typo of a domain you own" classname="parspack.ssl.reliability" time="0">
+      <failure message="1 resource(s)" type="high">ssl.order:07e0-32ff-f210-b126: Order domain mahashid-gallery.ir looks like mahshid-gallery.ir (distance 1), found in CDN, Domains
+  fix: The order&apos;s domain looks like a typo of a domain you own. A certificate for the wrong name is useless; cancel and reorder with the right name.</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="Domains" tests="4" failures="1" errors="0" skipped="0" time="0" timestamp="2026-12-26T10:00:00">
+    <testcase name="DOM-001 Domain registration expires soon" classname="parspack.domain.reliability" time="0">
+      <failure message="2 resource(s)" type="high">domain.domain:example-shop.com: Domain expires in 20 days (2027-01-15)
+  fix: Renew the domain (operation domain_renew_domain with domain &quot;example-shop.com&quot; and reg_period; billable).
+domain.domain:old-client.com: Domain expires in 45 days (2027-02-09)
+  fix: Renew the domain (operation domain_renew_domain with domain &quot;old-client.com&quot; and reg_period; billable).</failure>
+    </testcase>
+    <testcase name="DOM-002 Registrar lock is off" classname="parspack.domain.security" time="0"></testcase>
+    <testcase name="DOM-004 Domain does not use the nameservers of its CDN zone" classname="parspack.domain.reliability" time="0"></testcase>
+    <testcase name="DOM-006 Domain has fewer than two nameservers" classname="parspack.domain.reliability" time="0"></testcase>
+  </testsuite>
+</testsuites>

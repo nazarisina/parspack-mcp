@@ -1,0 +1,1214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/nazarisina/parspack-mcp/main/packages/auditor/schema/report-v1.schema.json",
+  "title": "parspack-auditor report",
+  "description": "Report produced by parspack-audit (schema version 1.0).",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://raw.githubusercontent.com/nazarisina/parspack-mcp/main/packages/auditor/schema/report-v1.schema.json"
+    },
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "parspack-auditor"
+        },
+        "version": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "integer"
+        },
+        "catalogOperations": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rules",
+        "catalogOperations"
+      ],
+      "additionalProperties": false
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "startedAt": {
+          "type": "string"
+        },
+        "finishedAt": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "api",
+            "inventory",
+            "demo"
+          ]
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/product"
+          }
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "requests": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer"
+            },
+            "failed": {
+              "type": "integer"
+            },
+            "retried": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "total",
+            "failed",
+            "retried"
+          ],
+          "additionalProperties": false
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "failOn": {
+              "type": "string",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info",
+                "none"
+              ]
+            },
+            "minScore": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "strict": {
+              "type": "boolean"
+            },
+            "rulesSelected": {
+              "type": "integer"
+            },
+            "suppressionsApplied": {
+              "type": "boolean"
+            },
+            "configFile": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "thresholds": {
+              "$ref": "#/$defs/thresholds"
+            }
+          },
+          "required": [
+            "failOn",
+            "minScore",
+            "strict",
+            "rulesSelected",
+            "suppressionsApplied",
+            "configFile",
+            "thresholds"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "startedAt",
+        "finishedAt",
+        "durationMs",
+        "label",
+        "source",
+        "products",
+        "complete",
+        "requests",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "grade": {
+          "$ref": "#/$defs/grade"
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "scoreWithoutSuppressions": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "findings": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "type": "integer"
+            },
+            "high": {
+              "type": "integer"
+            },
+            "medium": {
+              "type": "integer"
+            },
+            "low": {
+              "type": "integer"
+            },
+            "info": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info",
+            "total"
+          ],
+          "additionalProperties": false
+        },
+        "suppressed": {
+          "type": "integer"
+        },
+        "resources": {
+          "type": "integer"
+        },
+        "checks": {
+          "$ref": "#/$defs/checkCounts"
+        }
+      },
+      "required": [
+        "grade",
+        "score",
+        "scoreWithoutSuppressions",
+        "partial",
+        "findings",
+        "suppressed",
+        "resources",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "scores": {
+      "type": "object",
+      "properties": {
+        "overall": {
+          "$ref": "#/$defs/score"
+        },
+        "byCategory": {
+          "type": "object",
+          "properties": {
+            "security": {
+              "$ref": "#/$defs/score"
+            },
+            "reliability": {
+              "$ref": "#/$defs/score"
+            },
+            "cost": {
+              "$ref": "#/$defs/score"
+            },
+            "hygiene": {
+              "$ref": "#/$defs/score"
+            }
+          },
+          "required": [
+            "security",
+            "reliability",
+            "cost",
+            "hygiene"
+          ],
+          "additionalProperties": false
+        },
+        "byProduct": {
+          "type": "object",
+          "properties": {
+            "server": {
+              "$ref": "#/$defs/score"
+            },
+            "cdn": {
+              "$ref": "#/$defs/score"
+            },
+            "ssl": {
+              "$ref": "#/$defs/score"
+            },
+            "domain": {
+              "$ref": "#/$defs/score"
+            },
+            "hosting": {
+              "$ref": "#/$defs/score"
+            },
+            "paas": {
+              "$ref": "#/$defs/score"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "overall",
+        "byCategory",
+        "byProduct"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/coverage"
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "counts": {
+          "type": "object",
+          "properties": {
+            "server.vm": {
+              "type": "integer"
+            },
+            "server.firewall": {
+              "type": "integer"
+            },
+            "server.ssh_key": {
+              "type": "integer"
+            },
+            "server.snapshot": {
+              "type": "integer"
+            },
+            "server.reserved_ip": {
+              "type": "integer"
+            },
+            "cdn.zone": {
+              "type": "integer"
+            },
+            "cdn.dns_record": {
+              "type": "integer"
+            },
+            "ssl.order": {
+              "type": "integer"
+            },
+            "domain.domain": {
+              "type": "integer"
+            },
+            "hosting.host": {
+              "type": "integer"
+            },
+            "hosting.site": {
+              "type": "integer"
+            },
+            "hosting.cms": {
+              "type": "integer"
+            },
+            "paas.account": {
+              "type": "integer"
+            },
+            "paas.app": {
+              "type": "integer"
+            },
+            "paas.configmap": {
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/resource"
+          }
+        }
+      },
+      "required": [
+        "counts"
+      ],
+      "additionalProperties": false
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/$defs/severity"
+          },
+          "category": {
+            "$ref": "#/$defs/category"
+          },
+          "product": {
+            "$ref": "#/$defs/product"
+          },
+          "resourceKind": {
+            "$ref": "#/$defs/resourceKind"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "$ref": "#/$defs/checkCounts"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "severity",
+          "category",
+          "product",
+          "resourceKind",
+          "tags",
+          "rationale",
+          "references",
+          "checks"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "suppressed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/suppressedFinding"
+      }
+    },
+    "notEvaluated": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string"
+          },
+          "resource": {
+            "$ref": "#/$defs/resourceRef"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "plan_limit",
+              "forbidden",
+              "unauthorized",
+              "not_found",
+              "rate_limited",
+              "server_error",
+              "network",
+              "api_error",
+              "denied",
+              "budget",
+              "no_credentials",
+              "product_unavailable",
+              "rule_error",
+              "insufficient_data"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ruleId",
+          "resource",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "expired_suppression",
+              "unused_suppression",
+              "unknown_status",
+              "rule_error",
+              "rate_limited",
+              "budget_reached",
+              "plan_limited"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null",
+                "array"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "tool",
+    "run",
+    "summary",
+    "scores",
+    "coverage",
+    "inventory",
+    "rules",
+    "findings",
+    "suppressed",
+    "notEvaluated",
+    "notices"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "severity": {
+      "type": "string",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "security",
+        "reliability",
+        "cost",
+        "hygiene"
+      ]
+    },
+    "product": {
+      "type": "string",
+      "enum": [
+        "server",
+        "cdn",
+        "ssl",
+        "domain",
+        "hosting",
+        "paas"
+      ]
+    },
+    "resourceKind": {
+      "type": "string",
+      "enum": [
+        "server.vm",
+        "server.firewall",
+        "server.ssh_key",
+        "server.snapshot",
+        "server.reserved_ip",
+        "cdn.zone",
+        "cdn.dns_record",
+        "ssl.order",
+        "domain.domain",
+        "hosting.host",
+        "hosting.site",
+        "hosting.cms",
+        "paas.account",
+        "paas.app",
+        "paas.configmap"
+      ]
+    },
+    "grade": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "F",
+        "N/A"
+      ]
+    },
+    "checkCounts": {
+      "type": "object",
+      "properties": {
+        "pass": {
+          "type": "integer"
+        },
+        "fail": {
+          "type": "integer"
+        },
+        "suppressed": {
+          "type": "integer"
+        },
+        "notEvaluated": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pass",
+        "fail",
+        "suppressed",
+        "notEvaluated"
+      ],
+      "additionalProperties": false
+    },
+    "score": {
+      "type": "object",
+      "properties": {
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "grade": {
+          "$ref": "#/$defs/grade"
+        },
+        "scoreWithoutSuppressions": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "gradeWithoutSuppressions": {
+          "$ref": "#/$defs/grade"
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "rulesEvaluated": {
+          "type": "integer"
+        },
+        "rulesFailing": {
+          "type": "integer"
+        },
+        "open": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "type": "integer"
+            },
+            "high": {
+              "type": "integer"
+            },
+            "medium": {
+              "type": "integer"
+            },
+            "low": {
+              "type": "integer"
+            },
+            "info": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "score",
+        "grade",
+        "scoreWithoutSuppressions",
+        "gradeWithoutSuppressions",
+        "partial",
+        "rulesEvaluated",
+        "rulesFailing",
+        "open"
+      ],
+      "additionalProperties": false
+    },
+    "gap": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "plan_limit",
+            "forbidden",
+            "unauthorized",
+            "not_found",
+            "rate_limited",
+            "server_error",
+            "network",
+            "api_error",
+            "denied",
+            "budget",
+            "no_credentials"
+          ]
+        },
+        "httpStatus": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "reason",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "audited",
+            "partial",
+            "no_access",
+            "auth_failed",
+            "skipped",
+            "error"
+          ]
+        },
+        "resources": {
+          "type": "integer"
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gap"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "product",
+        "status",
+        "resources",
+        "gaps"
+      ],
+      "additionalProperties": false
+    },
+    "resourceRef": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/resourceKind"
+        },
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "product",
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "resource": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/resourceKind"
+        },
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "product",
+        "id",
+        "name",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "remediation": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "api": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "arguments": {
+              "type": "object"
+            },
+            "destructive": {
+              "type": "boolean"
+            },
+            "billable": {
+              "type": "boolean"
+            },
+            "cli": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "arguments",
+            "destructive",
+            "billable",
+            "cli"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{20}$"
+        },
+        "ruleId": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "title": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/resourceRef"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "remediation": {
+          "$ref": "#/$defs/remediation"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "baseline": {
+          "type": "string",
+          "enum": [
+            "new",
+            "existing"
+          ]
+        }
+      },
+      "required": [
+        "fingerprint",
+        "ruleId",
+        "severity",
+        "category",
+        "product",
+        "title",
+        "message",
+        "resource",
+        "evidence",
+        "remediation",
+        "references"
+      ],
+      "additionalProperties": false
+    },
+    "suppressedFinding": {
+      "type": "object",
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{20}$"
+        },
+        "ruleId": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "title": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/resourceRef"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "remediation": {
+          "$ref": "#/$defs/remediation"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "baseline": {
+          "type": "string",
+          "enum": [
+            "new",
+            "existing"
+          ]
+        },
+        "suppression": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "ignore",
+                "waiver"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "expires": {
+              "type": "string"
+            },
+            "approvedBy": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "reason",
+            "expires"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "fingerprint",
+        "ruleId",
+        "severity",
+        "category",
+        "product",
+        "title",
+        "message",
+        "resource",
+        "evidence",
+        "remediation",
+        "references",
+        "suppression"
+      ],
+      "additionalProperties": false
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "certExpiryDays": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "type": "integer"
+            },
+            "high": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "critical",
+            "high"
+          ],
+          "additionalProperties": false
+        },
+        "domainExpiryDays": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "type": "integer"
+            },
+            "high": {
+              "type": "integer"
+            },
+            "medium": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "critical",
+            "high",
+            "medium"
+          ],
+          "additionalProperties": false
+        },
+        "zoneExpiryDays": {
+          "type": "integer"
+        },
+        "sslPendingDays": {
+          "type": "integer"
+        },
+        "unpaidOrderDays": {
+          "type": "integer"
+        },
+        "stoppedVmDays": {
+          "type": "integer"
+        },
+        "snapshotMaxAgeDays": {
+          "type": "integer"
+        },
+        "hstsMinMaxAge": {
+          "type": "integer"
+        },
+        "sshRsaMinBits": {
+          "type": "integer"
+        },
+        "sensitivePorts": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "loginPathPattern": {
+          "type": "string"
+        },
+        "trafficUsagePercent": {
+          "type": "integer"
+        },
+        "fuzzyMaxDistance": {
+          "type": "integer"
+        },
+        "lockExemptTlds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "whoisExemptTlds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sslIssuedStatuses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sslInactiveStatuses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "backupMaxAgeDays": {
+          "type": "integer"
+        },
+        "hostUsagePercent": {
+          "type": "integer"
+        },
+        "hostDueDays": {
+          "type": "integer"
+        },
+        "maxExtraFtpAccounts": {
+          "type": "integer"
+        },
+        "podRestartMax": {
+          "type": "integer"
+        },
+        "paasCreditRunwayDays": {
+          "type": "integer"
+        },
+        "idleTrafficBytesPerDay": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "certExpiryDays",
+        "domainExpiryDays",
+        "zoneExpiryDays",
+        "sslPendingDays",
+        "unpaidOrderDays",
+        "stoppedVmDays",
+        "snapshotMaxAgeDays",
+        "hstsMinMaxAge",
+        "sshRsaMinBits",
+        "sensitivePorts",
+        "loginPathPattern",
+        "trafficUsagePercent",
+        "fuzzyMaxDistance",
+        "lockExemptTlds",
+        "whoisExemptTlds",
+        "sslIssuedStatuses",
+        "sslInactiveStatuses",
+        "backupMaxAgeDays",
+        "hostUsagePercent",
+        "hostDueDays",
+        "maxExtraFtpAccounts",
+        "podRestartMax",
+        "paasCreditRunwayDays",
+        "idleTrafficBytesPerDay"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

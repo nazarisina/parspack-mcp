@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": {
+    "action": "js",
+    "trust_time": 10,
+    "ban_time": 10
+  }
+}
