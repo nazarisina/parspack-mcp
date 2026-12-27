@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "message": "Zone detail successfully retrieved",
+  "data": {
+    "target_domain": "parisian.info",
+    "status": "active",
+    "plan": "standard",
+    "proxy": true,
+    "ns_status": true,
+    "billing_cycle": "monthly",
+    "remaining_days": 60
+  }
+}

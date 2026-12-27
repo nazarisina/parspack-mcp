@@ -1,0 +1,1715 @@
+{
+  "collectedAt": "2026-12-26T10:00:00.000Z",
+  "coverage": [
+    {
+      "gaps": [],
+      "product": "server",
+      "resources": 10,
+      "status": "audited"
+    },
+    {
+      "gaps": [
+        {
+          "httpStatus": 403,
+          "message": "cdn_index_modsec_rules: HTTP 403 Forbidden Hint: Not available on this zone's CDN plan",
+          "operation": "cdn_index_modsec_rules",
+          "reason": "plan_limit",
+          "resource": "cdn.zone:mahshid-gallery.ir"
+        }
+      ],
+      "product": "cdn",
+      "resources": 24,
+      "status": "audited"
+    },
+    {
+      "gaps": [],
+      "product": "ssl",
+      "resources": 5,
+      "status": "audited"
+    },
+    {
+      "gaps": [],
+      "product": "domain",
+      "resources": 6,
+      "status": "audited"
+    }
+  ],
+  "engineVersion": "0.1.0",
+  "inventoryVersion": 1,
+  "resources": [
+    {
+      "data": {
+        "fqdn": "agency-site.net",
+        "host": "@",
+        "proxied": true,
+        "proxy": "cdn-smart-caching",
+        "ttl": 3600,
+        "type": "A",
+        "values": [
+          {
+            "content": "203.0.113.10",
+            "disabled": false
+          }
+        ],
+        "zone": "agency-site.net"
+      },
+      "id": "agency-site.net/@/A",
+      "key": "cdn.dns_record:agency-site.net/@/A",
+      "kind": "cdn.dns_record",
+      "name": "agency-site.net A",
+      "parent": "cdn.zone:agency-site.net",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "agency-site.net",
+        "host": "@",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "CAA",
+        "values": [
+          {
+            "content": "0 issue \"letsencrypt.org\"",
+            "disabled": false
+          }
+        ],
+        "zone": "agency-site.net"
+      },
+      "id": "agency-site.net/@/CAA",
+      "key": "cdn.dns_record:agency-site.net/@/CAA",
+      "kind": "cdn.dns_record",
+      "name": "agency-site.net CAA",
+      "parent": "cdn.zone:agency-site.net",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "www.agency-site.net",
+        "host": "www",
+        "proxied": true,
+        "proxy": "cdn-smart-caching",
+        "ttl": 3600,
+        "type": "CNAME",
+        "values": [
+          {
+            "content": "agency-site.net.",
+            "disabled": false
+          }
+        ],
+        "zone": "agency-site.net"
+      },
+      "id": "agency-site.net/www/CNAME",
+      "key": "cdn.dns_record:agency-site.net/www/CNAME",
+      "kind": "cdn.dns_record",
+      "name": "www.agency-site.net CNAME",
+      "parent": "cdn.zone:agency-site.net",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "client-portal.ir",
+        "host": "@",
+        "proxied": true,
+        "proxy": "cdn-smart-caching",
+        "ttl": 3600,
+        "type": "A",
+        "values": [
+          {
+            "content": "203.0.113.10",
+            "disabled": false
+          }
+        ],
+        "zone": "client-portal.ir"
+      },
+      "id": "client-portal.ir/@/A",
+      "key": "cdn.dns_record:client-portal.ir/@/A",
+      "kind": "cdn.dns_record",
+      "name": "client-portal.ir A",
+      "parent": "cdn.zone:client-portal.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "client-portal.ir",
+        "host": "@",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "MX",
+        "values": [
+          {
+            "content": "mx1.mailhost.example.",
+            "disabled": false,
+            "priority": 10
+          }
+        ],
+        "zone": "client-portal.ir"
+      },
+      "id": "client-portal.ir/@/MX",
+      "key": "cdn.dns_record:client-portal.ir/@/MX",
+      "kind": "cdn.dns_record",
+      "name": "client-portal.ir MX",
+      "parent": "cdn.zone:client-portal.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "client-portal.ir",
+        "host": "@",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "TXT",
+        "values": [
+          {
+            "content": "v=spf1 include:_spf.mailhost.example -all",
+            "disabled": false
+          }
+        ],
+        "zone": "client-portal.ir"
+      },
+      "id": "client-portal.ir/@/TXT",
+      "key": "cdn.dns_record:client-portal.ir/@/TXT",
+      "kind": "cdn.dns_record",
+      "name": "client-portal.ir TXT",
+      "parent": "cdn.zone:client-portal.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "_dmarc.client-portal.ir",
+        "host": "_dmarc",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "TXT",
+        "values": [
+          {
+            "content": "v=DMARC1; p=quarantine; rua=mailto:dmarc@client-portal.ir",
+            "disabled": false
+          }
+        ],
+        "zone": "client-portal.ir"
+      },
+      "id": "client-portal.ir/_dmarc/TXT",
+      "key": "cdn.dns_record:client-portal.ir/_dmarc/TXT",
+      "kind": "cdn.dns_record",
+      "name": "_dmarc.client-portal.ir TXT",
+      "parent": "cdn.zone:client-portal.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "app.client-portal.ir",
+        "host": "app",
+        "proxied": true,
+        "proxy": "cdn-no-caching",
+        "ttl": 3600,
+        "type": "A",
+        "values": [
+          {
+            "content": "203.0.113.10",
+            "disabled": false
+          }
+        ],
+        "zone": "client-portal.ir"
+      },
+      "id": "client-portal.ir/app/A",
+      "key": "cdn.dns_record:client-portal.ir/app/A",
+      "kind": "cdn.dns_record",
+      "name": "app.client-portal.ir A",
+      "parent": "cdn.zone:client-portal.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "mh._domainkey.client-portal.ir",
+        "host": "mh._domainkey",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "CNAME",
+        "values": [
+          {
+            "content": "mh._domainkey.mailhost.example.",
+            "disabled": false
+          }
+        ],
+        "zone": "client-portal.ir"
+      },
+      "id": "client-portal.ir/mh._domainkey/CNAME",
+      "key": "cdn.dns_record:client-portal.ir/mh._domainkey/CNAME",
+      "kind": "cdn.dns_record",
+      "name": "mh._domainkey.client-portal.ir CNAME",
+      "parent": "cdn.zone:client-portal.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "example-shop.com",
+        "host": "@",
+        "proxied": true,
+        "proxy": "cdn-static-caching",
+        "ttl": 3600,
+        "type": "A",
+        "values": [
+          {
+            "content": "203.0.113.10",
+            "disabled": false
+          }
+        ],
+        "zone": "example-shop.com"
+      },
+      "id": "example-shop.com/@/A",
+      "key": "cdn.dns_record:example-shop.com/@/A",
+      "kind": "cdn.dns_record",
+      "name": "example-shop.com A",
+      "parent": "cdn.zone:example-shop.com",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "example-shop.com",
+        "host": "@",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "MX",
+        "values": [
+          {
+            "content": "mx.example-shop.com.",
+            "disabled": false,
+            "priority": 10
+          }
+        ],
+        "zone": "example-shop.com"
+      },
+      "id": "example-shop.com/@/MX",
+      "key": "cdn.dns_record:example-shop.com/@/MX",
+      "kind": "cdn.dns_record",
+      "name": "example-shop.com MX",
+      "parent": "cdn.zone:example-shop.com",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "example-shop.com",
+        "host": "@",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "TXT",
+        "values": [
+          {
+            "content": "v=spf1 mx include:_spf.mailhost.example ~all",
+            "disabled": false
+          }
+        ],
+        "zone": "example-shop.com"
+      },
+      "id": "example-shop.com/@/TXT",
+      "key": "cdn.dns_record:example-shop.com/@/TXT",
+      "kind": "cdn.dns_record",
+      "name": "example-shop.com TXT",
+      "parent": "cdn.zone:example-shop.com",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "_acme-challenge.example-shop.com",
+        "host": "_acme-challenge",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "TXT",
+        "values": [
+          {
+            "content": "Xk2m9QvR7tLp4ZsW1yNc8bHd3fGj6aUe0oIi5rTqYwE",
+            "disabled": false
+          }
+        ],
+        "zone": "example-shop.com"
+      },
+      "id": "example-shop.com/_acme-challenge/TXT",
+      "key": "cdn.dns_record:example-shop.com/_acme-challenge/TXT",
+      "kind": "cdn.dns_record",
+      "name": "_acme-challenge.example-shop.com TXT",
+      "parent": "cdn.zone:example-shop.com",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "_dmarc.example-shop.com",
+        "host": "_dmarc",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "TXT",
+        "values": [
+          {
+            "content": "v=DMARC1; p=none; rua=mailto:dmarc@example-shop.com",
+            "disabled": false
+          }
+        ],
+        "zone": "example-shop.com"
+      },
+      "id": "example-shop.com/_dmarc/TXT",
+      "key": "cdn.dns_record:example-shop.com/_dmarc/TXT",
+      "kind": "cdn.dns_record",
+      "name": "_dmarc.example-shop.com TXT",
+      "parent": "cdn.zone:example-shop.com",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "mx.example-shop.com",
+        "host": "mx",
+        "proxied": true,
+        "proxy": "cdn-no-caching",
+        "ttl": 3600,
+        "type": "A",
+        "values": [
+          {
+            "content": "203.0.113.50",
+            "disabled": false
+          }
+        ],
+        "zone": "example-shop.com"
+      },
+      "id": "example-shop.com/mx/A",
+      "key": "cdn.dns_record:example-shop.com/mx/A",
+      "kind": "cdn.dns_record",
+      "name": "mx.example-shop.com A",
+      "parent": "cdn.zone:example-shop.com",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "s1._domainkey.example-shop.com",
+        "host": "s1._domainkey",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "TXT",
+        "values": [
+          {
+            "content": "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC",
+            "disabled": false
+          }
+        ],
+        "zone": "example-shop.com"
+      },
+      "id": "example-shop.com/s1._domainkey/TXT",
+      "key": "cdn.dns_record:example-shop.com/s1._domainkey/TXT",
+      "kind": "cdn.dns_record",
+      "name": "s1._domainkey.example-shop.com TXT",
+      "parent": "cdn.zone:example-shop.com",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "mahshid-gallery.ir",
+        "host": "@",
+        "proxied": true,
+        "proxy": "cdn-smart-caching",
+        "ttl": 3600,
+        "type": "A",
+        "values": [
+          {
+            "content": "203.0.113.10",
+            "disabled": false
+          }
+        ],
+        "zone": "mahshid-gallery.ir"
+      },
+      "id": "mahshid-gallery.ir/@/A",
+      "key": "cdn.dns_record:mahshid-gallery.ir/@/A",
+      "kind": "cdn.dns_record",
+      "name": "mahshid-gallery.ir A",
+      "parent": "cdn.zone:mahshid-gallery.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "mahshid-gallery.ir",
+        "host": "@",
+        "proxied": false,
+        "proxy": "",
+        "ttl": 3600,
+        "type": "MX",
+        "values": [
+          {
+            "content": "mail.mahshid-gallery.ir.",
+            "disabled": false,
+            "priority": 10
+          }
+        ],
+        "zone": "mahshid-gallery.ir"
+      },
+      "id": "mahshid-gallery.ir/@/MX",
+      "key": "cdn.dns_record:mahshid-gallery.ir/@/MX",
+      "kind": "cdn.dns_record",
+      "name": "mahshid-gallery.ir MX",
+      "parent": "cdn.zone:mahshid-gallery.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "mail.mahshid-gallery.ir",
+        "host": "mail",
+        "proxied": false,
+        "proxy": "direct",
+        "ttl": 3600,
+        "type": "A",
+        "values": [
+          {
+            "content": "203.0.113.10",
+            "disabled": false
+          }
+        ],
+        "zone": "mahshid-gallery.ir"
+      },
+      "id": "mahshid-gallery.ir/mail/A",
+      "key": "cdn.dns_record:mahshid-gallery.ir/mail/A",
+      "kind": "cdn.dns_record",
+      "name": "mail.mahshid-gallery.ir A",
+      "parent": "cdn.zone:mahshid-gallery.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "fqdn": "www.mahshid-gallery.ir",
+        "host": "www",
+        "proxied": true,
+        "proxy": "cdn-smart-caching",
+        "ttl": 3600,
+        "type": "A",
+        "values": [
+          {
+            "content": "203.0.113.10",
+            "disabled": false
+          }
+        ],
+        "zone": "mahshid-gallery.ir"
+      },
+      "id": "mahshid-gallery.ir/www/A",
+      "key": "cdn.dns_record:mahshid-gallery.ir/www/A",
+      "kind": "cdn.dns_record",
+      "name": "www.mahshid-gallery.ir A",
+      "parent": "cdn.zone:mahshid-gallery.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "accessRules": {
+          "ok": true,
+          "value": []
+        },
+        "cache": {
+          "ok": true,
+          "value": {
+            "cacheRule": "cdn-smart-caching",
+            "developerMode": false,
+            "edgeCacheTtl": 3600,
+            "maintenanceMode": false
+          }
+        },
+        "certificates": {
+          "ok": true,
+          "value": [
+            {
+              "active": true,
+              "domain": "agency-site.net",
+              "expiresAt": "2027-07-14T10:00:00.000Z",
+              "status": "ok",
+              "type": "letsencrypt"
+            }
+          ]
+        },
+        "ddos": {
+          "ok": true,
+          "value": {
+            "action": "js",
+            "banTime": 900,
+            "trustTime": 3600
+          }
+        },
+        "dns": {
+          "ok": true,
+          "value": {
+            "recordSets": 3
+          }
+        },
+        "dnssec": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "expireAt": "2027-04-25T10:00:00.000Z",
+        "hsts": {
+          "ok": true,
+          "value": {
+            "enabled": true,
+            "maxAge": 31536000
+          }
+        },
+        "httpsRedirect": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "ipReputation": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "minTls": {
+          "ok": true,
+          "value": "1.2"
+        },
+        "nameservers": {
+          "ok": true,
+          "value": {
+            "assigned": [
+              "ns3.parspack.net",
+              "ns4.parspack.net"
+            ],
+            "current": [
+              "ns3.parspack.net",
+              "ns4.parspack.net"
+            ]
+          }
+        },
+        "plan": "premium",
+        "rateLimits": {
+          "ok": true,
+          "value": [
+            {
+              "challenge": "captcha",
+              "enabled": true,
+              "id": "rl1",
+              "name": "Rule 1",
+              "value": "/*"
+            }
+          ]
+        },
+        "service": {
+          "ok": true,
+          "value": {
+            "billingCycle": "monthly",
+            "nsStatus": true,
+            "proxy": true,
+            "remainingDays": 120
+          }
+        },
+        "status": "active",
+        "traffic": {
+          "ok": true,
+          "value": {
+            "limitBytes": 53687091200,
+            "usedBytes": 12884901888
+          }
+        },
+        "upstream": {
+          "ok": true,
+          "value": {
+            "type": "https"
+          }
+        },
+        "uuid": "123e4567-e89b-12d3-a456-426614174002",
+        "waf": {
+          "ok": true,
+          "value": {
+            "customs": [],
+            "standards": [
+              {
+                "id": "owasp",
+                "name": "OWASP CRS",
+                "selected": true
+              }
+            ]
+          }
+        }
+      },
+      "id": "agency-site.net",
+      "key": "cdn.zone:agency-site.net",
+      "kind": "cdn.zone",
+      "name": "agency-site.net",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "accessRules": {
+          "ok": true,
+          "value": []
+        },
+        "cache": {
+          "ok": true,
+          "value": {
+            "cacheRule": "cdn-smart-caching",
+            "developerMode": false,
+            "edgeCacheTtl": 3600,
+            "maintenanceMode": false
+          }
+        },
+        "certificates": {
+          "ok": true,
+          "value": [
+            {
+              "active": true,
+              "domain": "client-portal.ir",
+              "expiresAt": "2027-03-11T10:00:00.000Z",
+              "status": "ok",
+              "type": "letsencrypt"
+            }
+          ]
+        },
+        "ddos": {
+          "ok": true,
+          "value": {
+            "action": "js",
+            "banTime": 900,
+            "trustTime": 3600
+          }
+        },
+        "dns": {
+          "ok": true,
+          "value": {
+            "recordSets": 6
+          }
+        },
+        "dnssec": {
+          "ok": true,
+          "value": {
+            "enabled": false
+          }
+        },
+        "expireAt": "2027-04-25T10:00:00.000Z",
+        "hsts": {
+          "ok": true,
+          "value": {
+            "enabled": true,
+            "maxAge": 31536000
+          }
+        },
+        "httpsRedirect": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "ipReputation": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "minTls": {
+          "ok": true,
+          "value": "1.2"
+        },
+        "nameservers": {
+          "ok": true,
+          "value": {
+            "assigned": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "current": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ]
+          }
+        },
+        "plan": "professional",
+        "rateLimits": {
+          "ok": true,
+          "value": [
+            {
+              "challenge": "captcha",
+              "enabled": true,
+              "id": "rl1",
+              "name": "Rule 1",
+              "value": "/api/*"
+            }
+          ]
+        },
+        "service": {
+          "ok": true,
+          "value": {
+            "billingCycle": "monthly",
+            "nsStatus": true,
+            "proxy": true,
+            "remainingDays": 120
+          }
+        },
+        "status": "active",
+        "traffic": {
+          "ok": true,
+          "value": {
+            "limitBytes": 53687091200,
+            "usedBytes": 12884901888
+          }
+        },
+        "upstream": {
+          "ok": true,
+          "value": {
+            "type": "https"
+          }
+        },
+        "uuid": "123e4567-e89b-12d3-a456-426614174003",
+        "waf": {
+          "ok": true,
+          "value": {
+            "customs": [],
+            "standards": [
+              {
+                "id": "owasp",
+                "name": "OWASP CRS",
+                "selected": true
+              }
+            ]
+          }
+        }
+      },
+      "id": "client-portal.ir",
+      "key": "cdn.zone:client-portal.ir",
+      "kind": "cdn.zone",
+      "name": "client-portal.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "accessRules": {
+          "ok": true,
+          "value": []
+        },
+        "cache": {
+          "ok": true,
+          "value": {
+            "cacheRule": "cdn-smart-caching",
+            "developerMode": false,
+            "edgeCacheTtl": 3600,
+            "maintenanceMode": false
+          }
+        },
+        "certificates": {
+          "ok": true,
+          "value": [
+            {
+              "active": true,
+              "domain": "example-shop.com",
+              "expiresAt": "2027-02-09T10:00:00.000Z",
+              "status": "ok",
+              "type": "letsencrypt"
+            }
+          ]
+        },
+        "ddos": {
+          "ok": true,
+          "value": {
+            "action": "js",
+            "banTime": 900,
+            "trustTime": 3600
+          }
+        },
+        "dns": {
+          "ok": true,
+          "value": {
+            "recordSets": 7
+          }
+        },
+        "dnssec": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "expireAt": "2027-04-25T10:00:00.000Z",
+        "hsts": {
+          "ok": true,
+          "value": {
+            "enabled": true,
+            "maxAge": 31536000
+          }
+        },
+        "httpsRedirect": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "ipReputation": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "minTls": {
+          "ok": true,
+          "value": "1.2"
+        },
+        "nameservers": {
+          "ok": true,
+          "value": {
+            "assigned": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "current": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ]
+          }
+        },
+        "plan": "standard",
+        "rateLimits": {
+          "ok": true,
+          "value": [
+            {
+              "challenge": "captcha",
+              "enabled": true,
+              "id": "rl1",
+              "name": "Rule 1",
+              "value": "https://example-shop.com/wp-login.php"
+            }
+          ]
+        },
+        "service": {
+          "ok": true,
+          "value": {
+            "billingCycle": "monthly",
+            "nsStatus": true,
+            "proxy": true,
+            "remainingDays": 120
+          }
+        },
+        "status": "active",
+        "traffic": {
+          "ok": true,
+          "value": {
+            "limitBytes": 53687091200,
+            "usedBytes": 12884901888
+          }
+        },
+        "upstream": {
+          "ok": true,
+          "value": {
+            "type": "https"
+          }
+        },
+        "uuid": "123e4567-e89b-12d3-a456-426614174001",
+        "waf": {
+          "ok": true,
+          "value": {
+            "customs": [],
+            "standards": [
+              {
+                "id": "owasp",
+                "name": "OWASP CRS",
+                "selected": true
+              }
+            ]
+          }
+        }
+      },
+      "id": "example-shop.com",
+      "key": "cdn.zone:example-shop.com",
+      "kind": "cdn.zone",
+      "name": "example-shop.com",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "accessRules": {
+          "ok": true,
+          "value": []
+        },
+        "cache": {
+          "ok": true,
+          "value": {
+            "cacheRule": "cdn-smart-caching",
+            "developerMode": false,
+            "edgeCacheTtl": 3600,
+            "maintenanceMode": false
+          }
+        },
+        "certificates": {
+          "ok": true,
+          "value": [
+            {
+              "active": true,
+              "domain": "mahshid-gallery.ir",
+              "expiresAt": "2027-02-26T10:00:00.000Z",
+              "status": "ok",
+              "type": "letsencrypt"
+            }
+          ]
+        },
+        "ddos": {
+          "ok": true,
+          "value": {
+            "action": "none",
+            "banTime": 900,
+            "trustTime": 3600
+          }
+        },
+        "dns": {
+          "ok": true,
+          "value": {
+            "recordSets": 4
+          }
+        },
+        "dnssec": {
+          "ok": true,
+          "value": {
+            "enabled": false
+          }
+        },
+        "expireAt": "2036-12-23T10:00:00.000Z",
+        "hsts": {
+          "ok": true,
+          "value": {
+            "enabled": true,
+            "maxAge": 31536000
+          }
+        },
+        "httpsRedirect": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "ipReputation": {
+          "ok": true,
+          "value": {
+            "enabled": true
+          }
+        },
+        "minTls": {
+          "ok": true,
+          "value": "1.0"
+        },
+        "nameservers": {
+          "ok": true,
+          "value": {
+            "assigned": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "current": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ]
+          }
+        },
+        "plan": "free",
+        "rateLimits": {
+          "ok": true,
+          "value": [
+            {
+              "challenge": "captcha",
+              "enabled": true,
+              "id": "rl1",
+              "name": "Rule 1",
+              "value": "https://mahshid-gallery.ir/wp-login.php"
+            }
+          ]
+        },
+        "service": {
+          "ok": true,
+          "value": {
+            "billingCycle": "monthly",
+            "nsStatus": true,
+            "proxy": true,
+            "remainingDays": 3650
+          }
+        },
+        "status": "active",
+        "traffic": {
+          "ok": true,
+          "value": {
+            "limitBytes": 53687091200,
+            "usedBytes": 12884901888
+          }
+        },
+        "upstream": {
+          "ok": true,
+          "value": {
+            "type": "https"
+          }
+        },
+        "uuid": "123e4567-e89b-12d3-a456-426614174000",
+        "waf": {
+          "gap": {
+            "httpStatus": 403,
+            "message": "cdn_index_modsec_rules: HTTP 403 Forbidden Hint: Not available on this zone's CDN plan",
+            "operation": "cdn_index_modsec_rules",
+            "reason": "plan_limit",
+            "resource": "cdn.zone:mahshid-gallery.ir"
+          },
+          "ok": false
+        }
+      },
+      "id": "mahshid-gallery.ir",
+      "key": "cdn.zone:mahshid-gallery.ir",
+      "kind": "cdn.zone",
+      "name": "mahshid-gallery.ir",
+      "product": "cdn"
+    },
+    {
+      "data": {
+        "details": {
+          "ok": true,
+          "value": {
+            "cdnNameservers": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "hostNameservers": [
+              "ns1.parspack.co",
+              "ns2.parspack.co"
+            ],
+            "locked": true
+          }
+        },
+        "expiresAt": "2027-05-15T10:00:00.000Z",
+        "hashId": "gHi56StU3oTu",
+        "nameservers": {
+          "ok": true,
+          "value": [
+            "ns3.parspack.net",
+            "ns4.parspack.net"
+          ]
+        },
+        "paymentStatus": "Paid",
+        "regType": "Register",
+        "registeredAt": "2025-01-25T10:00:00.000Z",
+        "retryable": false,
+        "status": "Active",
+        "tld": "net",
+        "transferFailReason": null,
+        "whoisProtection": {
+          "ok": true,
+          "value": true
+        }
+      },
+      "id": "agency-site.net",
+      "key": "domain.domain:agency-site.net",
+      "kind": "domain.domain",
+      "name": "agency-site.net",
+      "product": "domain"
+    },
+    {
+      "data": {
+        "details": {
+          "ok": true,
+          "value": {
+            "cdnNameservers": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "hostNameservers": [
+              "ns1.parspack.co",
+              "ns2.parspack.co"
+            ],
+            "locked": false
+          }
+        },
+        "expiresAt": "2027-06-24T10:00:00.000Z",
+        "hashId": "jKl78QrS4pVw",
+        "nameservers": {
+          "ok": true,
+          "value": [
+            "ns1.parspack.net",
+            "ns2.parspack.net"
+          ]
+        },
+        "paymentStatus": "Paid",
+        "regType": "Register",
+        "registeredAt": "2025-01-25T10:00:00.000Z",
+        "retryable": false,
+        "status": "Active",
+        "tld": "ir",
+        "transferFailReason": null,
+        "whoisProtection": {
+          "ok": true,
+          "value": true
+        }
+      },
+      "id": "client-portal.ir",
+      "key": "domain.domain:client-portal.ir",
+      "kind": "domain.domain",
+      "name": "client-portal.ir",
+      "product": "domain"
+    },
+    {
+      "data": {
+        "details": {
+          "ok": true,
+          "value": {
+            "cdnNameservers": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "hostNameservers": [
+              "ns1.parspack.co",
+              "ns2.parspack.co"
+            ],
+            "locked": true
+          }
+        },
+        "expiresAt": "2027-01-15T10:00:00.000Z",
+        "hashId": "dEf34UvW2nRs",
+        "nameservers": {
+          "ok": true,
+          "value": [
+            "ns1.parspack.net",
+            "ns2.parspack.net"
+          ]
+        },
+        "paymentStatus": "Paid",
+        "regType": "Register",
+        "registeredAt": "2025-01-25T10:00:00.000Z",
+        "retryable": false,
+        "status": "Active",
+        "tld": "com",
+        "transferFailReason": null,
+        "whoisProtection": {
+          "ok": true,
+          "value": true
+        }
+      },
+      "id": "example-shop.com",
+      "key": "domain.domain:example-shop.com",
+      "kind": "domain.domain",
+      "name": "example-shop.com",
+      "product": "domain"
+    },
+    {
+      "data": {
+        "details": {
+          "ok": true,
+          "value": {
+            "cdnNameservers": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "hostNameservers": [
+              "ns1.parspack.co",
+              "ns2.parspack.co"
+            ],
+            "locked": false
+          }
+        },
+        "expiresAt": "2027-10-22T10:00:00.000Z",
+        "hashId": "aBc12XyZ9pQm",
+        "nameservers": {
+          "ok": true,
+          "value": [
+            "ns1.parspack.net",
+            "ns2.parspack.net"
+          ]
+        },
+        "paymentStatus": "Paid",
+        "regType": "Register",
+        "registeredAt": "2025-01-25T10:00:00.000Z",
+        "retryable": false,
+        "status": "Active",
+        "tld": "ir",
+        "transferFailReason": null,
+        "whoisProtection": {
+          "ok": true,
+          "value": true
+        }
+      },
+      "id": "mahshid-gallery.ir",
+      "key": "domain.domain:mahshid-gallery.ir",
+      "kind": "domain.domain",
+      "name": "mahshid-gallery.ir",
+      "product": "domain"
+    },
+    {
+      "data": {
+        "details": {
+          "ok": true,
+          "value": {
+            "cdnNameservers": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "hostNameservers": [
+              "ns1.parspack.co",
+              "ns2.parspack.co"
+            ],
+            "locked": true
+          }
+        },
+        "expiresAt": "2027-02-09T10:00:00.000Z",
+        "hashId": "mNo90OpQ5qXy",
+        "nameservers": {
+          "ok": true,
+          "value": [
+            "ns1.oldhost.example",
+            "ns2.oldhost.example"
+          ]
+        },
+        "paymentStatus": "Paid",
+        "regType": "Register",
+        "registeredAt": "2025-01-25T10:00:00.000Z",
+        "retryable": false,
+        "status": "Active",
+        "tld": "com",
+        "transferFailReason": null,
+        "whoisProtection": {
+          "ok": true,
+          "value": true
+        }
+      },
+      "id": "old-client.com",
+      "key": "domain.domain:old-client.com",
+      "kind": "domain.domain",
+      "name": "old-client.com",
+      "product": "domain"
+    },
+    {
+      "data": {
+        "details": {
+          "ok": true,
+          "value": {
+            "cdnNameservers": [
+              "ns1.parspack.net",
+              "ns2.parspack.net"
+            ],
+            "hostNameservers": [
+              "ns1.parspack.co",
+              "ns2.parspack.co"
+            ],
+            "locked": false
+          }
+        },
+        "expiresAt": "2027-09-02T10:00:00.000Z",
+        "hashId": "pQr12MnO6rZa",
+        "nameservers": {
+          "ok": true,
+          "value": [
+            "ns1.parspack.co",
+            "ns2.parspack.co"
+          ]
+        },
+        "paymentStatus": "Paid",
+        "regType": "Register",
+        "registeredAt": "2025-01-25T10:00:00.000Z",
+        "retryable": false,
+        "status": "Active",
+        "tld": "ir",
+        "transferFailReason": null,
+        "whoisProtection": {
+          "ok": true,
+          "value": true
+        }
+      },
+      "id": "side-project.ir",
+      "key": "domain.domain:side-project.ir",
+      "kind": "domain.domain",
+      "name": "side-project.ir",
+      "product": "domain"
+    },
+    {
+      "data": {
+        "inbound": [
+          {
+            "addresses": [
+              "0.0.0.0/0",
+              "::/0"
+            ],
+            "ports": [
+              [
+                80,
+                80
+              ]
+            ],
+            "protocol": "tcp"
+          },
+          {
+            "addresses": [
+              "0.0.0.0/0",
+              "::/0"
+            ],
+            "ports": [
+              [
+                443,
+                443
+              ]
+            ],
+            "protocol": "tcp"
+          },
+          {
+            "addresses": [
+              "198.51.100.0/24"
+            ],
+            "ports": [
+              [
+                22,
+                22
+              ]
+            ],
+            "protocol": "tcp"
+          }
+        ],
+        "outbound": [
+          {
+            "addresses": [
+              "0.0.0.0/0",
+              "::/0"
+            ],
+            "ports": "all",
+            "protocol": "all"
+          }
+        ],
+        "pendingChanges": 0,
+        "status": "succeeded",
+        "vmIds": [
+          "63e1-971a-654f-6bac",
+          "2bff-7bf0-bdff-258a"
+        ]
+      },
+      "id": "1",
+      "key": "server.firewall:1",
+      "kind": "server.firewall",
+      "name": "fw-web",
+      "product": "server"
+    },
+    {
+      "data": {
+        "inbound": [
+          {
+            "addresses": [
+              "0.0.0.0/0"
+            ],
+            "ports": [
+              [
+                22,
+                22
+              ]
+            ],
+            "protocol": "tcp"
+          },
+          {
+            "addresses": [
+              "0.0.0.0/0"
+            ],
+            "ports": [
+              [
+                3306,
+                3306
+              ],
+              [
+                6379,
+                6379
+              ]
+            ],
+            "protocol": "tcp"
+          },
+          {
+            "addresses": [
+              "0.0.0.0/0"
+            ],
+            "ports": "all",
+            "protocol": "icmp"
+          }
+        ],
+        "outbound": [
+          {
+            "addresses": [
+              "0.0.0.0/0"
+            ],
+            "ports": "all",
+            "protocol": "all"
+          }
+        ],
+        "pendingChanges": 0,
+        "status": "succeeded",
+        "vmIds": [
+          "63e1-971a-654f-6bac",
+          "84d5-9ee1-35a0-6041"
+        ]
+      },
+      "id": "2",
+      "key": "server.firewall:2",
+      "kind": "server.firewall",
+      "name": "fw-default",
+      "product": "server"
+    },
+    {
+      "data": {
+        "ip": "203.0.113.10",
+        "locked": false,
+        "region": "tehran11",
+        "vmId": "63e1-971a-654f-6bac"
+      },
+      "id": "203.0.113.10",
+      "key": "server.reserved_ip:203.0.113.10",
+      "kind": "server.reserved_ip",
+      "name": "203.0.113.10",
+      "product": "server"
+    },
+    {
+      "data": {
+        "ip": "203.0.113.40",
+        "locked": false,
+        "region": "tehran11",
+        "vmId": null
+      },
+      "id": "203.0.113.40",
+      "key": "server.reserved_ip:203.0.113.40",
+      "kind": "server.reserved_ip",
+      "name": "203.0.113.40",
+      "product": "server"
+    },
+    {
+      "data": {
+        "createdAt": "2026-11-26T10:00:00.000Z",
+        "resourceId": "63e1-971a-654f-6bac",
+        "resourceType": "vm",
+        "sizeGb": 25,
+        "status": "complete"
+      },
+      "id": "12",
+      "key": "server.snapshot:12",
+      "kind": "server.snapshot",
+      "name": "web-1-before-upgrade",
+      "product": "server"
+    },
+    {
+      "data": {
+        "bits": 1024,
+        "fingerprint": "SHA256:Zt4m1cN8pQ2wR7yB3vK9xL0sD5fG6hJ1aE2iU8oP3nY",
+        "keyType": "ssh-rsa"
+      },
+      "id": "SHA256:Zt4m1cN8pQ2wR7yB3vK9xL0sD5fG6hJ1aE2iU8oP3nY",
+      "key": "server.ssh_key:SHA256:Zt4m1cN8pQ2wR7yB3vK9xL0sD5fG6hJ1aE2iU8oP3nY",
+      "kind": "server.ssh_key",
+      "name": "old-laptop",
+      "product": "server"
+    },
+    {
+      "data": {
+        "fingerprint": "SHA256:qJ8hD3vXl0b2m9VtYcE1rWn5sKp7uA4fZgH6iO0jLxM",
+        "keyType": "ssh-ed25519"
+      },
+      "id": "SHA256:qJ8hD3vXl0b2m9VtYcE1rWn5sKp7uA4fZgH6iO0jLxM",
+      "key": "server.ssh_key:SHA256:qJ8hD3vXl0b2m9VtYcE1rWn5sKp7uA4fZgH6iO0jLxM",
+      "kind": "server.ssh_key",
+      "name": "deploy",
+      "product": "server"
+    },
+    {
+      "data": {
+        "backupCount": 0,
+        "backupsEnabled": false,
+        "createdAt": "2025-11-21T10:00:00.000Z",
+        "diskGb": 80,
+        "image": {
+          "distribution": "debian",
+          "name": "Debian 12 x64",
+          "slug": "debian-12-x64"
+        },
+        "locked": false,
+        "memoryMb": 4096,
+        "priceMonthly": 6,
+        "privateIps": [
+          "10.10.0.13"
+        ],
+        "publicIps": [
+          "203.0.113.30"
+        ],
+        "rawStatus": "off",
+        "region": "tehran11",
+        "sizeSlug": "g2-4gb",
+        "snapshotCount": 0,
+        "status": "stopped",
+        "stoppedSince": {
+          "ok": true,
+          "value": "2026-11-15T10:00:00.000Z"
+        },
+        "vcpus": 2,
+        "vpcUuid": "5d1c2a90-6c1e-4f0b-9a57-0c1b2d3e4f50"
+      },
+      "id": "2bff-7bf0-bdff-258a",
+      "key": "server.vm:2bff-7bf0-bdff-258a",
+      "kind": "server.vm",
+      "name": "legacy-app",
+      "product": "server"
+    },
+    {
+      "data": {
+        "backupCount": 3,
+        "backupsEnabled": true,
+        "createdAt": "2025-11-21T10:00:00.000Z",
+        "diskGb": 80,
+        "image": {
+          "distribution": "ubuntu",
+          "name": "22.04 (LTS) x64",
+          "slug": "ubuntu-22-04-x64"
+        },
+        "locked": false,
+        "memoryMb": 4096,
+        "priceMonthly": 12,
+        "privateIps": [
+          "10.10.0.11"
+        ],
+        "publicIps": [
+          "203.0.113.10"
+        ],
+        "rawStatus": "active",
+        "region": "tehran11",
+        "sizeSlug": "g2-4gb",
+        "snapshotCount": 1,
+        "status": "running",
+        "vcpus": 2,
+        "vpcUuid": "5d1c2a90-6c1e-4f0b-9a57-0c1b2d3e4f50"
+      },
+      "id": "63e1-971a-654f-6bac",
+      "key": "server.vm:63e1-971a-654f-6bac",
+      "kind": "server.vm",
+      "name": "web-1",
+      "product": "server"
+    },
+    {
+      "data": {
+        "backupCount": 3,
+        "backupsEnabled": true,
+        "createdAt": "2025-11-21T10:00:00.000Z",
+        "diskGb": 80,
+        "image": {
+          "distribution": "ubuntu",
+          "name": "24.04 (LTS) x64",
+          "slug": "ubuntu-24-04-x64"
+        },
+        "locked": false,
+        "memoryMb": 4096,
+        "priceMonthly": 24,
+        "privateIps": [
+          "10.10.0.12"
+        ],
+        "publicIps": [
+          "203.0.113.20"
+        ],
+        "rawStatus": "active",
+        "region": "tehran11",
+        "sizeSlug": "g2-4gb",
+        "snapshotCount": 0,
+        "status": "running",
+        "vcpus": 2,
+        "vpcUuid": "5d1c2a90-6c1e-4f0b-9a57-0c1b2d3e4f50"
+      },
+      "id": "84d5-9ee1-35a0-6041",
+      "key": "server.vm:84d5-9ee1-35a0-6041",
+      "kind": "server.vm",
+      "name": "db-1",
+      "product": "server"
+    },
+    {
+      "data": {
+        "createdAt": "2026-12-14T10:00:00.000Z",
+        "domain": "mahashid-gallery.ir",
+        "paid": true,
+        "productGroup": "DV",
+        "rawStatus": "first",
+        "sans": [
+          {
+            "isIp": false,
+            "name": "www.mahashid-gallery.ir"
+          }
+        ],
+        "state": "pending",
+        "statusKnown": true,
+        "wildcard": false
+      },
+      "id": "07e0-32ff-f210-b126",
+      "key": "ssl.order:07e0-32ff-f210-b126",
+      "kind": "ssl.order",
+      "name": "mahashid-gallery.ir",
+      "product": "ssl"
+    },
+    {
+      "data": {
+        "createdAt": "2026-01-15T10:00:00.000Z",
+        "domain": "example-shop.com",
+        "expiresAt": "2027-03-26T10:00:00.000Z",
+        "paid": true,
+        "productGroup": "DV",
+        "rawStatus": "active",
+        "sans": [],
+        "state": "issued",
+        "statusKnown": true,
+        "wildcard": false
+      },
+      "id": "08f1-7d77-a321-c237",
+      "key": "ssl.order:08f1-7d77-a321-c237",
+      "kind": "ssl.order",
+      "name": "example-shop.com",
+      "product": "ssl"
+    },
+    {
+      "data": {
+        "createdAt": "2026-07-14T10:00:00.000Z",
+        "domain": "agency-site.net",
+        "expiresAt": "2027-07-14T10:00:00.000Z",
+        "paid": true,
+        "productGroup": "DV",
+        "rawStatus": "active",
+        "sans": [],
+        "state": "issued",
+        "statusKnown": true,
+        "wildcard": false
+      },
+      "id": "09a2-8e88-b432-d348",
+      "key": "ssl.order:09a2-8e88-b432-d348",
+      "kind": "ssl.order",
+      "name": "agency-site.net",
+      "product": "ssl"
+    },
+    {
+      "data": {
+        "createdAt": "2026-11-26T10:00:00.000Z",
+        "domain": "old-client.com",
+        "paid": false,
+        "productGroup": "DV",
+        "rawStatus": "on_hold",
+        "sans": [],
+        "state": "pending",
+        "statusKnown": false,
+        "wildcard": false
+      },
+      "id": "0ab3-9f99-c543-e459",
+      "key": "ssl.order:0ab3-9f99-c543-e459",
+      "kind": "ssl.order",
+      "name": "old-client.com",
+      "product": "ssl"
+    },
+    {
+      "data": {
+        "createdAt": "2026-12-25T10:00:00.000Z",
+        "domain": "client-portal.ir",
+        "paid": true,
+        "productGroup": "DV",
+        "rawStatus": "processing",
+        "sans": [],
+        "state": "pending",
+        "statusKnown": true,
+        "wildcard": false
+      },
+      "id": "0bc4-a0aa-d654-f56a",
+      "key": "ssl.order:0bc4-a0aa-d654-f56a",
+      "kind": "ssl.order",
+      "name": "client-portal.ir",
+      "product": "ssl"
+    }
+  ]
+}

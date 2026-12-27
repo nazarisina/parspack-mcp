@@ -1,0 +1,7 @@
+{
+  "status": "success",
+  "message": "Whois protection status retrieved successfully",
+  "data": {
+    "is_enabled": true
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "status": "success",
+  "message": "Domain fetched successfully",
+  "data": {
+    "id": "lY4pm7GK7E",
+    "domain": "thewanheda.com",
+    "status": "Active",
+    "regperiod": 1,
+    "expirydate": "2026-08-18T00:00:00.000000Z",
+    "nextduedate": "2025-06-28T00:00:00.000000Z",
+    "lockstatus": false,
+    "default_nameservers": {
+      "cdn": {
+        "ns1": "ns1.parspack.net",
+        "ns2": "ns2.parspack.net",
+        "ns3": "ns3.parspack.net",
+        "ns4": "ns4.parspack.net"
+      },
+      "cloudhost": {
+        "ns1": "ns1.parspack.co",
+        "ns2": "ns2.parspack.co",
+        "ns3": "ns3.parspack.co",
+        "ns4": "ns4.parspack.co"
+      }
+    }
+  }
+}

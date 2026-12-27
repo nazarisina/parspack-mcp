@@ -1,0 +1,29 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": [
+    {
+      "id": "6DAbXaog",
+      "value": "https://example.local/api/*",
+      "enabled": true,
+      "name": "Rate Limit Rule 1",
+      "priority": 1,
+      "static_interval_type": "second",
+      "static_interval": 10,
+      "static_requests": 5,
+      "dynamic_interval_type": "second",
+      "dynamic_interval": 10,
+      "dynamic_requests": 6,
+      "challenge": "captcha",
+      "trust_time": 3600,
+      "attack_ban_time": 900,
+      "white_list_ips": [
+        {
+          "id": 1399,
+          "ip": "1.1.1.1",
+          "rate_limit_rule_id": 29
+        }
+      ]
+    }
+  ]
+}

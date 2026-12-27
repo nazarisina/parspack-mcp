@@ -1,0 +1,1728 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nazarisina/parspack-mcp/main/packages/auditor/schema/report-v1.schema.json",
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "parspack-auditor",
+    "version": "0.1.0",
+    "rules": 36,
+    "catalogOperations": 490
+  },
+  "run": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "startedAt": "2026-12-26T10:00:00.000Z",
+    "finishedAt": "2026-12-26T10:00:00.000Z",
+    "durationMs": 0,
+    "label": "demo-agency",
+    "source": "inventory",
+    "products": [
+      "server",
+      "cdn",
+      "ssl",
+      "domain"
+    ],
+    "complete": true,
+    "requests": {
+      "total": 0,
+      "failed": 0,
+      "retried": 0
+    },
+    "options": {
+      "failOn": "none",
+      "minScore": null,
+      "strict": false,
+      "rulesSelected": 36,
+      "suppressionsApplied": true,
+      "configFile": null,
+      "thresholds": {
+        "certExpiryDays": {
+          "critical": 7,
+          "high": 30
+        },
+        "domainExpiryDays": {
+          "critical": 7,
+          "high": 30,
+          "medium": 60
+        },
+        "zoneExpiryDays": 14,
+        "sslPendingDays": 3,
+        "unpaidOrderDays": 14,
+        "stoppedVmDays": 7,
+        "snapshotMaxAgeDays": 180,
+        "hstsMinMaxAge": 15552000,
+        "sshRsaMinBits": 2048,
+        "sensitivePorts": [
+          3306,
+          5432,
+          1433,
+          1521,
+          27017,
+          6379,
+          11211,
+          9200,
+          5984,
+          2375,
+          5900
+        ],
+        "loginPathPattern": "(login|signin|sign-in|wp-login|wp-admin|admin|auth|oauth|otp|register|xmlrpc|/api/)",
+        "trafficUsagePercent": 80,
+        "fuzzyMaxDistance": 2,
+        "lockExemptTlds": [
+          "ir"
+        ],
+        "whoisExemptTlds": [
+          "ir"
+        ],
+        "sslIssuedStatuses": [
+          "active",
+          "final_verify",
+          "final_certificate",
+          "issued",
+          "completed"
+        ],
+        "sslInactiveStatuses": [
+          "suspended",
+          "cancelled",
+          "canceled",
+          "revoked",
+          "refunded",
+          "terminated"
+        ],
+        "backupMaxAgeDays": 7,
+        "hostUsagePercent": 90,
+        "hostDueDays": 14,
+        "maxExtraFtpAccounts": 3,
+        "podRestartMax": 5,
+        "paasCreditRunwayDays": 7,
+        "idleTrafficBytesPerDay": 10485760
+      }
+    }
+  },
+  "summary": {
+    "grade": "D",
+    "score": 66,
+    "scoreWithoutSuppressions": 66,
+    "partial": false,
+    "findings": {
+      "critical": 1,
+      "high": 7,
+      "medium": 6,
+      "low": 7,
+      "info": 1,
+      "total": 22
+    },
+    "suppressed": 0,
+    "resources": 45,
+    "checks": {
+      "pass": 86,
+      "fail": 22,
+      "suppressed": 0,
+      "notEvaluated": 0
+    }
+  },
+  "scores": {
+    "overall": {
+      "score": 66,
+      "grade": "D",
+      "scoreWithoutSuppressions": 66,
+      "gradeWithoutSuppressions": "D",
+      "partial": false,
+      "rulesEvaluated": 35,
+      "rulesFailing": 18,
+      "open": {
+        "critical": 1,
+        "high": 7,
+        "medium": 6,
+        "low": 7,
+        "info": 1
+      }
+    },
+    "byCategory": {
+      "security": {
+        "score": 61,
+        "grade": "D",
+        "scoreWithoutSuppressions": 61,
+        "gradeWithoutSuppressions": "D",
+        "partial": false,
+        "rulesEvaluated": 20,
+        "rulesFailing": 11,
+        "open": {
+          "critical": 1,
+          "high": 3,
+          "medium": 4,
+          "low": 4,
+          "info": 1
+        }
+      },
+      "reliability": {
+        "score": 76,
+        "grade": "C",
+        "scoreWithoutSuppressions": 76,
+        "gradeWithoutSuppressions": "C",
+        "partial": false,
+        "rulesEvaluated": 12,
+        "rulesFailing": 4,
+        "open": {
+          "critical": 0,
+          "high": 4,
+          "medium": 2,
+          "low": 0,
+          "info": 0
+        }
+      },
+      "cost": {
+        "score": 12,
+        "grade": "F",
+        "scoreWithoutSuppressions": 12,
+        "gradeWithoutSuppressions": "F",
+        "partial": false,
+        "rulesEvaluated": 2,
+        "rulesFailing": 2,
+        "open": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 2,
+          "info": 0
+        }
+      },
+      "hygiene": {
+        "score": 0,
+        "grade": "F",
+        "scoreWithoutSuppressions": 0,
+        "gradeWithoutSuppressions": "F",
+        "partial": false,
+        "rulesEvaluated": 1,
+        "rulesFailing": 1,
+        "open": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 1,
+          "info": 0
+        }
+      }
+    },
+    "byProduct": {
+      "server": {
+        "score": 72,
+        "grade": "D",
+        "scoreWithoutSuppressions": 72,
+        "gradeWithoutSuppressions": "D",
+        "partial": false,
+        "rulesEvaluated": 12,
+        "rulesFailing": 5,
+        "open": {
+          "critical": 1,
+          "high": 1,
+          "medium": 1,
+          "low": 2,
+          "info": 0
+        }
+      },
+      "cdn": {
+        "score": 58,
+        "grade": "D",
+        "scoreWithoutSuppressions": 58,
+        "gradeWithoutSuppressions": "D",
+        "partial": false,
+        "rulesEvaluated": 16,
+        "rulesFailing": 10,
+        "open": {
+          "critical": 0,
+          "high": 3,
+          "medium": 3,
+          "low": 5,
+          "info": 1
+        }
+      },
+      "ssl": {
+        "score": 59,
+        "grade": "D",
+        "scoreWithoutSuppressions": 59,
+        "gradeWithoutSuppressions": "D",
+        "partial": false,
+        "rulesEvaluated": 3,
+        "rulesFailing": 2,
+        "open": {
+          "critical": 0,
+          "high": 2,
+          "medium": 1,
+          "low": 0,
+          "info": 0
+        }
+      },
+      "domain": {
+        "score": 77,
+        "grade": "C",
+        "scoreWithoutSuppressions": 77,
+        "gradeWithoutSuppressions": "C",
+        "partial": false,
+        "rulesEvaluated": 4,
+        "rulesFailing": 1,
+        "open": {
+          "critical": 0,
+          "high": 1,
+          "medium": 1,
+          "low": 0,
+          "info": 0
+        }
+      }
+    }
+  },
+  "coverage": [
+    {
+      "gaps": [],
+      "product": "server",
+      "resources": 10,
+      "status": "audited"
+    },
+    {
+      "gaps": [
+        {
+          "httpStatus": 403,
+          "message": "cdn_index_modsec_rules: HTTP 403 Forbidden Hint: Not available on this zone's CDN plan",
+          "operation": "cdn_index_modsec_rules",
+          "reason": "plan_limit",
+          "resource": "cdn.zone:mahshid-gallery.ir"
+        }
+      ],
+      "product": "cdn",
+      "resources": 24,
+      "status": "audited"
+    },
+    {
+      "gaps": [],
+      "product": "ssl",
+      "resources": 5,
+      "status": "audited"
+    },
+    {
+      "gaps": [],
+      "product": "domain",
+      "resources": 6,
+      "status": "audited"
+    }
+  ],
+  "inventory": {
+    "counts": {
+      "cdn.dns_record": 20,
+      "cdn.zone": 4,
+      "domain.domain": 6,
+      "server.firewall": 2,
+      "server.reserved_ip": 2,
+      "server.snapshot": 1,
+      "server.ssh_key": 2,
+      "server.vm": 3,
+      "ssl.order": 5
+    }
+  },
+  "rules": [
+    {
+      "id": "SRV-001",
+      "title": "VM with a public IP has no firewall attached",
+      "severity": "high",
+      "category": "security",
+      "product": "server",
+      "resourceKind": "server.vm",
+      "tags": [
+        "network"
+      ],
+      "rationale": "A VM reachable on a public IP without a cloud firewall exposes every listening service to the internet. Host firewalls are often missing or disabled by images and scripts. A cloud firewall is a second, centrally visible layer.",
+      "references": [
+        "https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+      ],
+      "checks": {
+        "pass": 3,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-002",
+      "title": "SSH (port 22) is open to the internet",
+      "severity": "high",
+      "category": "security",
+      "product": "server",
+      "resourceKind": "server.firewall",
+      "tags": [
+        "network"
+      ],
+      "rationale": "SSH open to the whole internet receives constant password-guessing and exploit traffic. A leaked key or a weak password is then enough to take over the VM. Limiting the source addresses removes almost all of that exposure.",
+      "references": [
+        "https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+      ],
+      "checks": {
+        "pass": 1,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-003",
+      "title": "RDP (port 3389) is open to the internet",
+      "severity": "high",
+      "category": "security",
+      "product": "server",
+      "resourceKind": "server.firewall",
+      "tags": [
+        "network"
+      ],
+      "rationale": "RDP exposed to the internet is one of the most common initial access paths for ransomware. It is scanned continuously and has a history of pre-authentication vulnerabilities.",
+      "references": [
+        "https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+      ],
+      "checks": {
+        "pass": 2,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-004",
+      "title": "Database or cache port open to the internet",
+      "severity": "critical",
+      "category": "security",
+      "product": "server",
+      "resourceKind": "server.firewall",
+      "tags": [
+        "network"
+      ],
+      "rationale": "Databases, caches and admin services such as MySQL, PostgreSQL, Redis, MongoDB, Elasticsearch, Docker and VNC are not meant to face the internet. Exposed instances are found by scanners within hours and are routinely wiped or ransomed.",
+      "references": [
+        "https://owasp.org/www-project-top-ten/"
+      ],
+      "checks": {
+        "pass": 1,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-005",
+      "title": "Firewall allows all ports from the internet",
+      "severity": "critical",
+      "category": "security",
+      "product": "server",
+      "resourceKind": "server.firewall",
+      "tags": [
+        "network"
+      ],
+      "rationale": "An inbound rule that allows every port from anywhere makes the firewall a no-op for that protocol. Every service on the attached VMs, including ones started by accident, is reachable from the internet.",
+      "references": [
+        "https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+      ],
+      "checks": {
+        "pass": 2,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-006",
+      "title": "Automated backups are disabled on a running VM",
+      "severity": "medium",
+      "category": "reliability",
+      "product": "server",
+      "resourceKind": "server.vm",
+      "tags": [
+        "backup"
+      ],
+      "rationale": "Without automated backups a disk failure, a bad deployment or a compromise can lose all data on the VM. Backups taken by the platform are independent of the VM's own state and cost little compared to a rebuild.",
+      "references": [],
+      "checks": {
+        "pass": 2,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-007",
+      "title": "Running VM has no backup or snapshot at all",
+      "severity": "high",
+      "category": "reliability",
+      "product": "server",
+      "resourceKind": "server.vm",
+      "tags": [
+        "backup"
+      ],
+      "rationale": "The VM has no automated backups, no stored backup and no snapshot, so there is no restore point of any kind. Any data loss on it is permanent.",
+      "references": [],
+      "checks": {
+        "pass": 2,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-008",
+      "title": "Powered-off VM is still billed",
+      "severity": "low",
+      "category": "cost",
+      "product": "server",
+      "resourceKind": "server.vm",
+      "tags": [],
+      "rationale": "A stopped VM keeps its disk, IP and size reserved and is billed as if it were running. VMs left off for a long time are usually forgotten.",
+      "references": [],
+      "checks": {
+        "pass": 0,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-009",
+      "title": "VM runs an operating system past end of life",
+      "severity": "medium",
+      "category": "security",
+      "product": "server",
+      "resourceKind": "server.vm",
+      "tags": [
+        "expiry"
+      ],
+      "rationale": "An operating system past its end of life gets no security updates, so every new vulnerability in its kernel and packages stays open. The longer it has been unsupported, the more public exploits apply to it.",
+      "references": [
+        "https://ubuntu.com/about/release-cycle",
+        "https://wiki.debian.org/LTS",
+        "https://www.centos.org/centos-linux-eol/"
+      ],
+      "checks": {
+        "pass": 3,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-012",
+      "title": "Reserved IP is not assigned to any VM",
+      "severity": "low",
+      "category": "cost",
+      "product": "server",
+      "resourceKind": "server.reserved_ip",
+      "tags": [],
+      "rationale": "A reserved IP that is not attached to a VM is billed without serving anything. It is often left behind after a VM was deleted.",
+      "references": [],
+      "checks": {
+        "pass": 1,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-013",
+      "title": "SSH key uses a weak algorithm or key size",
+      "severity": "medium",
+      "category": "security",
+      "product": "server",
+      "resourceKind": "server.ssh_key",
+      "tags": [],
+      "rationale": "DSA keys are disabled by default in current OpenSSH and RSA keys under 2048 bits are below current recommendations. A weak key can be factored or brute-forced, giving access to every VM it is installed on.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+      ],
+      "checks": {
+        "pass": 1,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SRV-015",
+      "title": "Firewall change failed or is still pending",
+      "severity": "medium",
+      "category": "reliability",
+      "product": "server",
+      "resourceKind": "server.firewall",
+      "tags": [
+        "network"
+      ],
+      "rationale": "A firewall whose last change failed or is still pending does not enforce the rules shown in the panel. Traffic may be allowed that the rules deny, or blocked that they allow.",
+      "references": [],
+      "checks": {
+        "pass": 2,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-001",
+      "title": "HSTS is disabled",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "tls"
+      ],
+      "rationale": "Without HSTS a browser's first request to the site can go over plain HTTP, where an attacker on the network can downgrade or intercept it. HSTS tells browsers to use HTTPS only, for the max-age period.",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security"
+      ],
+      "checks": {
+        "pass": 4,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-003",
+      "title": "Minimum TLS version is below 1.2",
+      "severity": "high",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "tls"
+      ],
+      "rationale": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and lack modern cipher suites. Allowing them lets a client or attacker negotiate a weak connection, and fails PCI DSS and most security baselines.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8996",
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+      ],
+      "checks": {
+        "pass": 3,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-004",
+      "title": "HTTP is not redirected to HTTPS",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "tls"
+      ],
+      "rationale": "When plain HTTP is served instead of redirected, visitors who type the bare domain or follow an old link use an unencrypted connection. Cookies and form data can then be read or changed in transit.",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/TLS"
+      ],
+      "checks": {
+        "pass": 4,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-005",
+      "title": "DDoS protection action is set to none",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [],
+      "rationale": "With the DDoS action set to none, the CDN passes attack traffic to the origin without a challenge. A JavaScript challenge stops most automated floods without affecting real visitors.",
+      "references": [
+        "https://www.cisa.gov/news-events/news/understanding-denial-service-attacks"
+      ],
+      "checks": {
+        "pass": 3,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-006",
+      "title": "No rate limit on login or API paths",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [],
+      "rationale": "Login, registration and API endpoints are the targets of credential stuffing and brute-force attacks. A rate-limit rule at the edge slows these attacks down before they reach the application.",
+      "references": [
+        "https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks"
+      ],
+      "checks": {
+        "pass": 4,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-007",
+      "title": "Web application firewall is not available on this plan",
+      "severity": "info",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "plan"
+      ],
+      "rationale": "The zone's plan does not include the ModSecurity web application firewall, so injection and other application-layer attacks reach the origin unfiltered. This is informational: it depends on the plan, not on a setting.",
+      "references": [
+        "https://owasp.org/www-project-modsecurity-core-rule-set/"
+      ],
+      "checks": {
+        "pass": 3,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-009",
+      "title": "Unproxied record exposes the IP of a proxied origin",
+      "severity": "high",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.dns_record",
+      "tags": [
+        "dns",
+        "network"
+      ],
+      "rationale": "A direct (unproxied) A or AAAA record that points at the same IP as a proxied record publishes the origin's address. Attackers then bypass the CDN, and with it the WAF, DDoS protection and rate limits, by connecting to the IP directly. Mail and FTP hosts are the usual cause.",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Glossary/CDN"
+      ],
+      "checks": {
+        "pass": 0,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-010",
+      "title": "Mail server record is proxied through the CDN",
+      "severity": "high",
+      "category": "reliability",
+      "product": "cdn",
+      "resourceKind": "cdn.dns_record",
+      "tags": [
+        "email",
+        "dns"
+      ],
+      "rationale": "The CDN proxies only HTTP and HTTPS. When the host an MX record points to is proxied, its name resolves to CDN edge addresses that do not accept SMTP, so incoming mail is delayed or bounced.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5321"
+      ],
+      "checks": {
+        "pass": 2,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-011",
+      "title": "Wildcard record is proxied",
+      "severity": "low",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.dns_record",
+      "tags": [
+        "dns"
+      ],
+      "rationale": "A proxied wildcard sends every subdomain, including ones nobody configured, through the CDN to the origin. This widens the attack surface and hides typos and stale names.",
+      "references": [],
+      "checks": {
+        "pass": 0,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-012",
+      "title": "Stale ACME validation record",
+      "severity": "low",
+      "category": "hygiene",
+      "product": "cdn",
+      "resourceKind": "cdn.dns_record",
+      "tags": [
+        "dns",
+        "cross-product"
+      ],
+      "rationale": "An _acme-challenge TXT record is only needed while a certificate order is being validated. Left behind it clutters the zone and documents past validations; no pending SSL order in this account needs it.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8555#section-8.4"
+      ],
+      "checks": {
+        "pass": 0,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-013",
+      "title": "DNSSEC is disabled",
+      "severity": "low",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "dns"
+      ],
+      "rationale": "Without DNSSEC, resolvers cannot verify that answers for the zone are authentic, so a cache-poisoning attack can redirect visitors or mail. Enabling it signs the zone; the DS record at the registrar completes the chain.",
+      "references": [
+        "https://www.icann.org/resources/pages/dnssec-what-is-it-why-important-2019-03-05-en"
+      ],
+      "checks": {
+        "pass": 2,
+        "fail": 2,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-014",
+      "title": "Mail domain has a missing or weak SPF record",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "email",
+        "dns"
+      ],
+      "rationale": "SPF lists the servers allowed to send mail for the domain. Without exactly one valid SPF record, receivers cannot reject forged mail, so the domain is easy to spoof for phishing, and legitimate mail is more likely to land in spam.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208"
+      ],
+      "checks": {
+        "pass": 2,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-015",
+      "title": "Mail domain has no DMARC policy or only p=none",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "email",
+        "dns"
+      ],
+      "rationale": "DMARC tells receivers what to do with mail that fails SPF and DKIM and where to send reports. Without it, or with p=none, spoofed mail using the domain is still delivered.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489"
+      ],
+      "checks": {
+        "pass": 1,
+        "fail": 2,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-016",
+      "title": "Mail domain has no DKIM record",
+      "severity": "low",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "email",
+        "dns"
+      ],
+      "rationale": "DKIM signs outgoing mail so receivers can verify it was not forged or altered. Without a DKIM key in DNS, DMARC can only rely on SPF, which breaks on forwarding.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6376"
+      ],
+      "checks": {
+        "pass": 2,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-017",
+      "title": "CDN connects to the origin over plain HTTP",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "tls"
+      ],
+      "rationale": "With the edge-to-origin connection set to HTTP, traffic between the CDN and the server is unencrypted even when visitors see HTTPS. Anyone on that path can read or change it.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+      ],
+      "checks": {
+        "pass": 4,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-018",
+      "title": "Domain does not use the zone's assigned nameservers",
+      "severity": "high",
+      "category": "reliability",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "dns"
+      ],
+      "rationale": "The zone only takes effect when the domain's nameservers point at the ones Parspack assigned. Until then DNS records, proxying and every security setting of the zone have no effect.",
+      "references": [],
+      "checks": {
+        "pass": 4,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "CDN-020",
+      "title": "Edge certificate expires soon, has expired, or is in error",
+      "severity": "high",
+      "category": "reliability",
+      "product": "cdn",
+      "resourceKind": "cdn.zone",
+      "tags": [
+        "tls",
+        "expiry"
+      ],
+      "rationale": "When the edge certificate expires or fails, browsers show a full-page warning and most visitors and API clients stop. Automatic renewal can fail silently, for example after a DNS change.",
+      "references": [],
+      "checks": {
+        "pass": 4,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SSL-001",
+      "title": "Certificate order is stuck in a pending state",
+      "severity": "medium",
+      "category": "reliability",
+      "product": "ssl",
+      "resourceKind": "ssl.order",
+      "tags": [],
+      "rationale": "An order that stays pending never produces a certificate: the CSR was not submitted or domain validation did not complete. A paid order stuck this way is money spent on a certificate that is not protecting anything.",
+      "references": [],
+      "checks": {
+        "pass": 1,
+        "fail": 2,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SSL-003",
+      "title": "Certificate expires soon or has expired",
+      "severity": "high",
+      "category": "reliability",
+      "product": "ssl",
+      "resourceKind": "ssl.order",
+      "tags": [
+        "tls",
+        "expiry"
+      ],
+      "rationale": "An expired certificate makes browsers and API clients refuse the connection. Purchased certificates are not renewed automatically: a new order must be issued and installed before the date.",
+      "references": [],
+      "checks": {
+        "pass": 2,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "SSL-004",
+      "title": "Certificate order domain looks like a typo of a domain you own",
+      "severity": "high",
+      "category": "reliability",
+      "product": "ssl",
+      "resourceKind": "ssl.order",
+      "tags": [
+        "cross-product"
+      ],
+      "rationale": "The order's domain is one or two characters away from a domain this account owns, and matches none of them. A certificate for a misspelled name does not cover the real site, so the site stays unprotected while the order looks complete.",
+      "references": [],
+      "checks": {
+        "pass": 4,
+        "fail": 1,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "DOM-001",
+      "title": "Domain registration expires soon",
+      "severity": "high",
+      "category": "reliability",
+      "product": "domain",
+      "resourceKind": "domain.domain",
+      "tags": [
+        "expiry"
+      ],
+      "rationale": "When a domain registration lapses, the website, mail and every service using the name stop working, and after the grace period someone else can register it. Renewal needs a paid invoice, so it should start well before the date.",
+      "references": [
+        "https://www.icann.org/resources/pages/registrant-rights-2013-04-03-en"
+      ],
+      "checks": {
+        "pass": 4,
+        "fail": 2,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "DOM-002",
+      "title": "Registrar lock is off",
+      "severity": "medium",
+      "category": "security",
+      "product": "domain",
+      "resourceKind": "domain.domain",
+      "tags": [],
+      "rationale": "The registrar (transfer) lock prevents the domain from being transferred away without first unlocking it. With it off, a compromised account or a social-engineering request can move the domain to another registrar.",
+      "references": [
+        "https://www.icann.org/resources/pages/locked-2013-05-03-en"
+      ],
+      "checks": {
+        "pass": 3,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "DOM-004",
+      "title": "Domain does not use the nameservers of its CDN zone",
+      "severity": "high",
+      "category": "reliability",
+      "product": "domain",
+      "resourceKind": "domain.domain",
+      "tags": [
+        "cross-product",
+        "dns"
+      ],
+      "rationale": "The domain has a CDN zone in this account, but its nameservers at the registrar point elsewhere. The zone's records and protections are then not used, or used only by some resolvers when the set is mixed.",
+      "references": [],
+      "checks": {
+        "pass": 4,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    },
+    {
+      "id": "DOM-006",
+      "title": "Domain has fewer than two nameservers",
+      "severity": "medium",
+      "category": "reliability",
+      "product": "domain",
+      "resourceKind": "domain.domain",
+      "tags": [
+        "dns"
+      ],
+      "rationale": "DNS relies on at least two nameservers so that the domain still resolves when one is down or unreachable. With a single nameserver, any outage of it takes the website and mail offline.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc1034"
+      ],
+      "checks": {
+        "pass": 6,
+        "fail": 0,
+        "suppressed": 0,
+        "notEvaluated": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "fingerprint": "f7b0abb1cb3b4ee5b4b0",
+      "ruleId": "SRV-004",
+      "severity": "critical",
+      "category": "security",
+      "product": "server",
+      "title": "Database or cache port open to the internet",
+      "message": "tcp 3306, 6379 from 0.0.0.0/0; attached to web-1, db-1",
+      "resource": {
+        "key": "server.firewall:2",
+        "kind": "server.firewall",
+        "product": "server",
+        "id": "2",
+        "name": "fw-default"
+      },
+      "evidence": {
+        "ports": [
+          "3306",
+          "6379"
+        ],
+        "sources": [
+          "0.0.0.0/0"
+        ],
+        "attachedVms": [
+          "web-1",
+          "db-1"
+        ]
+      },
+      "remediation": {
+        "text": "Remove the rule; reach databases over the VPC private network."
+      },
+      "references": [
+        "https://owasp.org/www-project-top-ten/"
+      ]
+    },
+    {
+      "fingerprint": "f8c056cf07d658dc2553",
+      "ruleId": "SRV-002",
+      "severity": "high",
+      "category": "security",
+      "product": "server",
+      "title": "SSH (port 22) is open to the internet",
+      "message": "tcp 22 from 0.0.0.0/0; attached to web-1, db-1",
+      "resource": {
+        "key": "server.firewall:2",
+        "kind": "server.firewall",
+        "product": "server",
+        "id": "2",
+        "name": "fw-default"
+      },
+      "evidence": {
+        "port": 22,
+        "rulePorts": [
+          "22"
+        ],
+        "sources": [
+          "0.0.0.0/0"
+        ],
+        "attachedVms": [
+          "web-1",
+          "db-1"
+        ]
+      },
+      "remediation": {
+        "text": "Restrict SSH to office or VPN addresses, or reach the VM through a bastion."
+      },
+      "references": [
+        "https://www.cisa.gov/news-events/news/securing-network-infrastructure-devices"
+      ]
+    },
+    {
+      "fingerprint": "cc04b437714fc98e2c8e",
+      "ruleId": "CDN-003",
+      "severity": "high",
+      "category": "security",
+      "product": "cdn",
+      "title": "Minimum TLS version is below 1.2",
+      "message": "Minimum TLS version is 1.0",
+      "resource": {
+        "key": "cdn.zone:mahshid-gallery.ir",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "mahshid-gallery.ir",
+        "name": "mahshid-gallery.ir"
+      },
+      "evidence": {
+        "min_tls_version": "1.0"
+      },
+      "remediation": {
+        "text": "Set the minimum TLS version to 1.2.",
+        "api": {
+          "operation": "cdn_update_min_tls_version",
+          "arguments": {
+            "zone_uuid": "123e4567-e89b-12d3-a456-426614174000",
+            "min_tls_version": "1.2"
+          },
+          "destructive": false,
+          "billable": false,
+          "cli": "parspack cdn ssl set-min-tls mahshid-gallery.ir 1.2"
+        }
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8996",
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+      ]
+    },
+    {
+      "fingerprint": "e4975d39fab251b98b55",
+      "ruleId": "CDN-009",
+      "severity": "high",
+      "category": "security",
+      "product": "cdn",
+      "title": "Unproxied record exposes the IP of a proxied origin",
+      "message": "mail.mahshid-gallery.ir (direct) resolves to 203.0.113.10, the IP of proxied mahshid-gallery.ir",
+      "resource": {
+        "key": "cdn.dns_record:mahshid-gallery.ir/mail/A",
+        "kind": "cdn.dns_record",
+        "product": "cdn",
+        "id": "mahshid-gallery.ir/mail/A",
+        "name": "mail.mahshid-gallery.ir A",
+        "parent": "cdn.zone:mahshid-gallery.ir"
+      },
+      "evidence": {
+        "ip": "203.0.113.10",
+        "proxiedHosts": [
+          "mahshid-gallery.ir",
+          "www.mahshid-gallery.ir"
+        ],
+        "referencedByMx": true
+      },
+      "remediation": {
+        "text": "The origin behind the CDN can be found through this record. Proxy it, or move the service (mail, FTP, panel) to a different IP than the web origin."
+      },
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Glossary/CDN"
+      ]
+    },
+    {
+      "fingerprint": "04cd391e800fb519ab58",
+      "ruleId": "CDN-010",
+      "severity": "high",
+      "category": "reliability",
+      "product": "cdn",
+      "title": "Mail server record is proxied through the CDN",
+      "message": "MX target mx.example-shop.com is proxied (cdn-no-caching)",
+      "resource": {
+        "key": "cdn.dns_record:example-shop.com/@/MX",
+        "kind": "cdn.dns_record",
+        "product": "cdn",
+        "id": "example-shop.com/@/MX",
+        "name": "example-shop.com MX",
+        "parent": "cdn.zone:example-shop.com"
+      },
+      "evidence": {
+        "mxTargets": [
+          "mx.example-shop.com"
+        ],
+        "proxiedRecords": [
+          "mx.example-shop.com A"
+        ],
+        "proxy": "cdn-no-caching"
+      },
+      "remediation": {
+        "text": "Mail cannot pass through an HTTP proxy. Set the mail host's record to direct.",
+        "api": {
+          "operation": "cdn_update_dns_record",
+          "arguments": {
+            "zone_uuid": "123e4567-e89b-12d3-a456-426614174001",
+            "host": "mx",
+            "type": "A",
+            "ttl": 3600,
+            "proxy": "direct",
+            "records": [
+              {
+                "content": "203.0.113.50"
+              }
+            ]
+          },
+          "destructive": false,
+          "billable": false,
+          "cli": "parspack cdn dns upsert example-shop.com mx A 203.0.113.50 --ttl 3600 --proxy direct"
+        }
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5321"
+      ]
+    },
+    {
+      "fingerprint": "1e4d5309b6d92f87a109",
+      "ruleId": "SSL-001",
+      "severity": "high",
+      "category": "reliability",
+      "product": "ssl",
+      "title": "Certificate order is stuck in a pending state",
+      "message": "Order has been in status \"first\" for 12 days (paid)",
+      "resource": {
+        "key": "ssl.order:07e0-32ff-f210-b126",
+        "kind": "ssl.order",
+        "product": "ssl",
+        "id": "07e0-32ff-f210-b126",
+        "name": "mahashid-gallery.ir"
+      },
+      "evidence": {
+        "rawStatus": "first",
+        "ageDays": 12,
+        "paid": true
+      },
+      "remediation": {
+        "text": "Finish the order: submit the CSR, complete the validation challenge, verify (operations ssl_process_ssl_order_complete_workflow and ssl_verify_domain_ownership_challenge)."
+      },
+      "references": []
+    },
+    {
+      "fingerprint": "d847fcadfb4162aab95c",
+      "ruleId": "SSL-004",
+      "severity": "high",
+      "category": "reliability",
+      "product": "ssl",
+      "title": "Certificate order domain looks like a typo of a domain you own",
+      "message": "Order domain mahashid-gallery.ir looks like mahshid-gallery.ir (distance 1), found in CDN, Domains",
+      "resource": {
+        "key": "ssl.order:07e0-32ff-f210-b126",
+        "kind": "ssl.order",
+        "product": "ssl",
+        "id": "07e0-32ff-f210-b126",
+        "name": "mahashid-gallery.ir"
+      },
+      "evidence": {
+        "orderDomain": "mahashid-gallery.ir",
+        "similarTo": "mahshid-gallery.ir",
+        "distance": 1,
+        "foundIn": [
+          "CDN",
+          "Domains"
+        ]
+      },
+      "remediation": {
+        "text": "The order's domain looks like a typo of a domain you own. A certificate for the wrong name is useless; cancel and reorder with the right name."
+      },
+      "references": []
+    },
+    {
+      "fingerprint": "86c5c1b4429489348065",
+      "ruleId": "DOM-001",
+      "severity": "high",
+      "category": "reliability",
+      "product": "domain",
+      "title": "Domain registration expires soon",
+      "message": "Domain expires in 20 days (2027-01-15)",
+      "resource": {
+        "key": "domain.domain:example-shop.com",
+        "kind": "domain.domain",
+        "product": "domain",
+        "id": "example-shop.com",
+        "name": "example-shop.com"
+      },
+      "evidence": {
+        "expiresAt": "2027-01-15",
+        "daysLeft": 20
+      },
+      "remediation": {
+        "text": "Renew the domain (operation domain_renew_domain with domain \"example-shop.com\" and reg_period; billable)."
+      },
+      "references": [
+        "https://www.icann.org/resources/pages/registrant-rights-2013-04-03-en"
+      ]
+    },
+    {
+      "fingerprint": "406a864c7690b10c4a4d",
+      "ruleId": "SRV-013",
+      "severity": "medium",
+      "category": "security",
+      "product": "server",
+      "title": "SSH key uses a weak algorithm or key size",
+      "message": "RSA key has 1024 bits (minimum 2048)",
+      "resource": {
+        "key": "server.ssh_key:SHA256:Zt4m1cN8pQ2wR7yB3vK9xL0sD5fG6hJ1aE2iU8oP3nY",
+        "kind": "server.ssh_key",
+        "product": "server",
+        "id": "SHA256:Zt4m1cN8pQ2wR7yB3vK9xL0sD5fG6hJ1aE2iU8oP3nY",
+        "name": "old-laptop"
+      },
+      "evidence": {
+        "keyType": "ssh-rsa",
+        "bits": 1024,
+        "minimumBits": 2048
+      },
+      "remediation": {
+        "text": "Replace it with an ed25519 key and remove the weak one."
+      },
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+      ]
+    },
+    {
+      "fingerprint": "5d8128a8f0918cb6bc6f",
+      "ruleId": "CDN-005",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "title": "DDoS protection action is set to none",
+      "message": "DDoS action is none",
+      "resource": {
+        "key": "cdn.zone:mahshid-gallery.ir",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "mahshid-gallery.ir",
+        "name": "mahshid-gallery.ir"
+      },
+      "evidence": {
+        "action": "none"
+      },
+      "remediation": {
+        "text": "Set the DDoS action to a JavaScript challenge (js).",
+        "api": {
+          "operation": "cdn_update_ddos_action",
+          "arguments": {
+            "zone_uuid": "123e4567-e89b-12d3-a456-426614174000",
+            "action": "js",
+            "trust_time": 3600,
+            "ban_time": 900
+          },
+          "destructive": false,
+          "billable": false,
+          "cli": "parspack cdn ddos set mahshid-gallery.ir js"
+        }
+      },
+      "references": [
+        "https://www.cisa.gov/news-events/news/understanding-denial-service-attacks"
+      ]
+    },
+    {
+      "fingerprint": "33e511112d9737efc97e",
+      "ruleId": "CDN-014",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "title": "Mail domain has a missing or weak SPF record",
+      "message": "No SPF record",
+      "resource": {
+        "key": "cdn.zone:mahshid-gallery.ir",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "mahshid-gallery.ir",
+        "name": "mahshid-gallery.ir"
+      },
+      "evidence": {
+        "spfRecords": 0
+      },
+      "remediation": {
+        "text": "Publish exactly one SPF record ending in -all or ~all."
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208"
+      ]
+    },
+    {
+      "fingerprint": "a3fc147cc0be11016983",
+      "ruleId": "CDN-015",
+      "severity": "medium",
+      "category": "security",
+      "product": "cdn",
+      "title": "Mail domain has no DMARC policy or only p=none",
+      "message": "No DMARC record",
+      "resource": {
+        "key": "cdn.zone:mahshid-gallery.ir",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "mahshid-gallery.ir",
+        "name": "mahshid-gallery.ir"
+      },
+      "evidence": {
+        "dmarcRecords": 0
+      },
+      "remediation": {
+        "text": "Publish DMARC: start with p=none and reports, then move to quarantine."
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489"
+      ]
+    },
+    {
+      "fingerprint": "739bc3ac8ed8d2b054e1",
+      "ruleId": "SSL-001",
+      "severity": "medium",
+      "category": "reliability",
+      "product": "ssl",
+      "title": "Certificate order is stuck in a pending state",
+      "message": "Order has been in status \"on_hold\" for 30 days",
+      "resource": {
+        "key": "ssl.order:0ab3-9f99-c543-e459",
+        "kind": "ssl.order",
+        "product": "ssl",
+        "id": "0ab3-9f99-c543-e459",
+        "name": "old-client.com"
+      },
+      "evidence": {
+        "rawStatus": "on_hold",
+        "ageDays": 30,
+        "paid": false
+      },
+      "remediation": {
+        "text": "Finish the order: submit the CSR, complete the validation challenge, verify (operations ssl_process_ssl_order_complete_workflow and ssl_verify_domain_ownership_challenge)."
+      },
+      "references": []
+    },
+    {
+      "fingerprint": "8786cc23b79605dfd09c",
+      "ruleId": "DOM-001",
+      "severity": "medium",
+      "category": "reliability",
+      "product": "domain",
+      "title": "Domain registration expires soon",
+      "message": "Domain expires in 45 days (2027-02-09)",
+      "resource": {
+        "key": "domain.domain:old-client.com",
+        "kind": "domain.domain",
+        "product": "domain",
+        "id": "old-client.com",
+        "name": "old-client.com"
+      },
+      "evidence": {
+        "expiresAt": "2027-02-09",
+        "daysLeft": 45
+      },
+      "remediation": {
+        "text": "Renew the domain (operation domain_renew_domain with domain \"old-client.com\" and reg_period; billable)."
+      },
+      "references": [
+        "https://www.icann.org/resources/pages/registrant-rights-2013-04-03-en"
+      ]
+    },
+    {
+      "fingerprint": "22fb0ee86cc024664dd9",
+      "ruleId": "SRV-008",
+      "severity": "low",
+      "category": "cost",
+      "product": "server",
+      "title": "Powered-off VM is still billed",
+      "message": "VM has been powered off for 41 days",
+      "resource": {
+        "key": "server.vm:2bff-7bf0-bdff-258a",
+        "kind": "server.vm",
+        "product": "server",
+        "id": "2bff-7bf0-bdff-258a",
+        "name": "legacy-app"
+      },
+      "evidence": {
+        "stoppedSince": "2026-11-15",
+        "daysStopped": 41,
+        "priceMonthly": 6,
+        "sizeSlug": "g2-4gb"
+      },
+      "remediation": {
+        "text": "A powered-off VM is still billed. Snapshot and delete it, or power it on."
+      },
+      "references": []
+    },
+    {
+      "fingerprint": "5ab1415e847223ee26cd",
+      "ruleId": "SRV-012",
+      "severity": "low",
+      "category": "cost",
+      "product": "server",
+      "title": "Reserved IP is not assigned to any VM",
+      "message": "Reserved IP 203.0.113.40 is not assigned",
+      "resource": {
+        "key": "server.reserved_ip:203.0.113.40",
+        "kind": "server.reserved_ip",
+        "product": "server",
+        "id": "203.0.113.40",
+        "name": "203.0.113.40"
+      },
+      "evidence": {
+        "ip": "203.0.113.40",
+        "region": "tehran11"
+      },
+      "remediation": {
+        "text": "Assign it to a VM or release it; unassigned reserved IPs are billed."
+      },
+      "references": []
+    },
+    {
+      "fingerprint": "13fea0450ce0d131bcf2",
+      "ruleId": "CDN-012",
+      "severity": "low",
+      "category": "hygiene",
+      "product": "cdn",
+      "title": "Stale ACME validation record",
+      "message": "_acme-challenge.example-shop.com TXT is not needed by any pending SSL order",
+      "resource": {
+        "key": "cdn.dns_record:example-shop.com/_acme-challenge/TXT",
+        "kind": "cdn.dns_record",
+        "product": "cdn",
+        "id": "example-shop.com/_acme-challenge/TXT",
+        "name": "_acme-challenge.example-shop.com TXT",
+        "parent": "cdn.zone:example-shop.com"
+      },
+      "evidence": {
+        "fqdn": "_acme-challenge.example-shop.com",
+        "validates": "example-shop.com"
+      },
+      "remediation": {
+        "text": "The validation it served is finished. Delete it (operation cdn_delete_dns_record, destructive)."
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8555#section-8.4"
+      ]
+    },
+    {
+      "fingerprint": "6993654da97b42c4b9a1",
+      "ruleId": "CDN-013",
+      "severity": "low",
+      "category": "security",
+      "product": "cdn",
+      "title": "DNSSEC is disabled",
+      "message": "DNSSEC is disabled",
+      "resource": {
+        "key": "cdn.zone:client-portal.ir",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "client-portal.ir",
+        "name": "client-portal.ir"
+      },
+      "evidence": {
+        "dnssec": false
+      },
+      "remediation": {
+        "text": "Enable DNSSEC and add the DS record at the registrar.",
+        "api": {
+          "operation": "cdn_update_dns_sec_status",
+          "arguments": {
+            "zone_uuid": "123e4567-e89b-12d3-a456-426614174003",
+            "enabled": true
+          },
+          "destructive": false,
+          "billable": false,
+          "cli": "parspack call cdn_update_dns_sec_status --param zone_uuid=123e4567-e89b-12d3-a456-426614174003 --param enabled=true"
+        }
+      },
+      "references": [
+        "https://www.icann.org/resources/pages/dnssec-what-is-it-why-important-2019-03-05-en"
+      ]
+    },
+    {
+      "fingerprint": "bb649aee37aa42d8ea8e",
+      "ruleId": "CDN-013",
+      "severity": "low",
+      "category": "security",
+      "product": "cdn",
+      "title": "DNSSEC is disabled",
+      "message": "DNSSEC is disabled",
+      "resource": {
+        "key": "cdn.zone:mahshid-gallery.ir",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "mahshid-gallery.ir",
+        "name": "mahshid-gallery.ir"
+      },
+      "evidence": {
+        "dnssec": false
+      },
+      "remediation": {
+        "text": "Enable DNSSEC and add the DS record at the registrar.",
+        "api": {
+          "operation": "cdn_update_dns_sec_status",
+          "arguments": {
+            "zone_uuid": "123e4567-e89b-12d3-a456-426614174000",
+            "enabled": true
+          },
+          "destructive": false,
+          "billable": false,
+          "cli": "parspack call cdn_update_dns_sec_status --param zone_uuid=123e4567-e89b-12d3-a456-426614174000 --param enabled=true"
+        }
+      },
+      "references": [
+        "https://www.icann.org/resources/pages/dnssec-what-is-it-why-important-2019-03-05-en"
+      ]
+    },
+    {
+      "fingerprint": "ed44c2a85a0b1549a5e9",
+      "ruleId": "CDN-015",
+      "severity": "low",
+      "category": "security",
+      "product": "cdn",
+      "title": "Mail domain has no DMARC policy or only p=none",
+      "message": "DMARC policy is p=none",
+      "resource": {
+        "key": "cdn.zone:example-shop.com",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "example-shop.com",
+        "name": "example-shop.com"
+      },
+      "evidence": {
+        "record": "v=DMARC1; p=none; rua=mailto:dmarc@example-shop.com",
+        "policy": "none"
+      },
+      "remediation": {
+        "text": "Publish DMARC: start with p=none and reports, then move to quarantine."
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489"
+      ]
+    },
+    {
+      "fingerprint": "b11d50e16db3a8dfcca1",
+      "ruleId": "CDN-016",
+      "severity": "low",
+      "category": "security",
+      "product": "cdn",
+      "title": "Mail domain has no DKIM record",
+      "message": "No DKIM record (no *._domainkey TXT or CNAME)",
+      "resource": {
+        "key": "cdn.zone:mahshid-gallery.ir",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "mahshid-gallery.ir",
+        "name": "mahshid-gallery.ir"
+      },
+      "evidence": {
+        "dkimRecords": 0
+      },
+      "remediation": {
+        "text": "Publish the DKIM key your mail provider gives you."
+      },
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6376"
+      ]
+    },
+    {
+      "fingerprint": "648ae5121959bef94586",
+      "ruleId": "CDN-007",
+      "severity": "info",
+      "category": "security",
+      "product": "cdn",
+      "title": "Web application firewall is not available on this plan",
+      "message": "The free plan has no WAF",
+      "resource": {
+        "key": "cdn.zone:mahshid-gallery.ir",
+        "kind": "cdn.zone",
+        "product": "cdn",
+        "id": "mahshid-gallery.ir",
+        "name": "mahshid-gallery.ir"
+      },
+      "evidence": {
+        "plan": "free"
+      },
+      "remediation": {
+        "text": "The WAF is not part of this plan. Upgrade the plan if the site needs one."
+      },
+      "references": [
+        "https://owasp.org/www-project-modsecurity-core-rule-set/"
+      ]
+    }
+  ],
+  "suppressed": [],
+  "notEvaluated": [],
+  "notices": [
+    {
+      "code": "plan_limited",
+      "message": "CDN: 1 check(s) not available on the current plan",
+      "data": {
+        "product": "cdn",
+        "gaps": 1
+      }
+    },
+    {
+      "code": "unknown_status",
+      "message": "Unknown SSL order status \"on_hold\" was treated as pending",
+      "data": {
+        "product": "ssl",
+        "status": "on_hold"
+      }
+    }
+  ]
+}

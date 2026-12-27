@@ -1,0 +1,111 @@
+{
+  "firewalls": [
+    {
+      "id": "1",
+      "status": "succeeded",
+      "created_at": "2024-11-13T13:25:15+00:00",
+      "pending_changes": [],
+      "name": "test-firewall",
+      "vm_ids": [
+        "84d5-9ee1-35a0-6041"
+      ],
+      "tags": [],
+      "inbound_rules": [
+        {
+          "id": 6684,
+          "protocol": "udp",
+          "ports": "",
+          "sources": {
+            "addresses": [
+              "108.171.219.16"
+            ],
+            "srvs": [],
+            "load_balancer_uids": null,
+            "kubernetes_ids": null,
+            "tags": null
+          }
+        },
+        {
+          "id": 4,
+          "protocol": "",
+          "ports": "0",
+          "sources": {
+            "addresses": [
+              "108.171.219.16"
+            ],
+            "srvs": null,
+            "load_balancer_uids": null,
+            "kubernetes_ids": null,
+            "tags": null
+          }
+        },
+        {
+          "id": 5,
+          "protocol": "tcp",
+          "ports": "0",
+          "sources": {
+            "addresses": [
+              ""
+            ],
+            "srvs": null,
+            "load_balancer_uids": null,
+            "kubernetes_ids": null,
+            "tags": null
+          }
+        }
+      ],
+      "outbound_rules": [
+        {
+          "id": 1485,
+          "protocol": "udp",
+          "ports": "",
+          "destinations": {
+            "addresses": [
+              "46.20.41.196"
+            ],
+            "srvs": null,
+            "load_balancer_uids": null,
+            "kubernetes_ids": null,
+            "tags": null
+          }
+        },
+        {
+          "id": 2150,
+          "protocol": "udp",
+          "ports": "54",
+          "destinations": {
+            "addresses": [
+              "217.79.180.205"
+            ],
+            "srvs": null,
+            "load_balancer_uids": null,
+            "kubernetes_ids": null,
+            "tags": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "status": "succeeded",
+      "created_at": "2024-11-13T13:25:15+00:00",
+      "pending_changes": [],
+      "name": "amir2",
+      "vm_ids": [
+        "84d5-9ee1-35a0-6041"
+      ],
+      "tags": [],
+      "inbound_rules": [],
+      "outbound_rules": []
+    }
+  ],
+  "links": {
+    "pages": {
+      "next": "/v1/firewalls?page=2",
+      "last": "/v1/firewalls?page=3"
+    }
+  },
+  "meta": {
+    "total": 2
+  }
+}

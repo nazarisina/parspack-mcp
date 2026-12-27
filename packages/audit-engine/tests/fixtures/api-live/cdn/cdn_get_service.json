@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "message": "Zone detail successfully retrieved",
+  "data": {
+    "target_domain": "example.ir",
+    "status": "active",
+    "plan": "free",
+    "proxy": true,
+    "ns_status": true,
+    "billing_cycle": null,
+    "remaining_days": null
+  }
+}

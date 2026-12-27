@@ -1,0 +1,15 @@
+Parspack audit  ·  clean-account  ·  2026-12-26 10:00 UTC  ·  8 resources, 0 requests, 0 s
+
+  Grade  A      Score 100/100
+
+  Product        Score  Grade          Category     Score  Grade
+  Cloud Server     100  A              Security       100  A
+  CDN              100  A              Reliability    100  A
+  SSL              100  A              Cost           100  A
+  Domains          100  A              Hygiene          -  N/A
+  Hosting            -  not selected
+  PaaS               -  not selected
+
+  0 critical   0 high   0 medium   0 low   0 info
+
+  No open findings.

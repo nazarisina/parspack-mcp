@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "message": "done",
+  "data": {
+    "ns1": "ns1.example.net",
+    "ns2": "ns2.example.net",
+    "ns3": "ns3.example.net",
+    "ns4": "ns4.example.net",
+    "current_ns": [
+      "ns1.registrar.net",
+      "ns2.registrar.net"
+    ]
+  }
+}

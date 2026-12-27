@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": {
+    "enabled": true
+  }
+}

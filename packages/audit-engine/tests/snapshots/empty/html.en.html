@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Parspack audit report</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d2433;--muted:#5b6475;--line:#d9dde5;--critical:#9b1c1c;--high:#b42318;--medium:#8a4b00;--low:#175cd3;--info:#475467;--ok:#067647}
+*{box-sizing:border-box}
+html[data-lang="en"] [lang="fa"],html[data-lang="fa"] [lang="en"]{display:none}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Vazirmatn,"Segoe UI",Tahoma,system-ui,sans-serif}
+main{max-width:1100px;margin-inline:auto;padding-block:24px;padding-inline:16px}
+header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-block-end:16px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin-block:28px 10px}h3{font-size:16px;margin-block:18px 8px}
+.meta{color:var(--muted);font-size:13px}
+.badge{display:inline-block;min-width:56px;padding-block:6px;padding-inline:12px;border-radius:8px;color:#fff;font-size:26px;font-weight:700;text-align:center}
+.g-A,.g-B{background:var(--ok)}.g-C{background:var(--medium)}.g-D,.g-F{background:var(--critical)}.g-NA{background:var(--info)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.bar{height:8px;background:#e7eaf0;border-radius:4px;overflow:hidden;margin-block-start:6px}.bar>i{display:block;height:100%;background:var(--low)}
+.num{font-size:20px;font-weight:700}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-block:12px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:6px;padding-block:4px;padding-inline:10px;cursor:pointer;color:var(--text)}
+button.active{border-color:var(--text);font-weight:700}
+.finding{background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--info);border-radius:8px;padding:12px;margin-block-end:10px;break-inside:avoid}
+.finding.sev-critical{border-inline-start-color:var(--critical)}.finding.sev-high{border-inline-start-color:var(--high)}.finding.sev-medium{border-inline-start-color:var(--medium)}.finding.sev-low{border-inline-start-color:var(--low)}
+.sev{display:inline-block;color:#fff;border-radius:4px;padding-inline:6px;font-size:12px;font-weight:700}
+.sev-critical .sev,.sev.critical{background:var(--critical)}.sev-high .sev,.sev.high{background:var(--high)}.sev-medium .sev,.sev.medium{background:var(--medium)}.sev-low .sev,.sev.low{background:var(--low)}.sev-info .sev,.sev.info{background:var(--info)}
+.hidden{display:none!important}
+table{border-collapse:collapse;width:100%;background:var(--card)}th,td{border:1px solid var(--line);padding-block:4px;padding-inline:8px;text-align:start;vertical-align:top}
+code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#eef1f5;border-radius:4px;padding-inline:4px;word-break:break-all}
+.cmd{display:flex;gap:6px;align-items:flex-start;margin-block-start:6px}
+.flag{font-size:12px;color:var(--critical);margin-inline-start:6px}
+footer{margin-block-start:32px;color:var(--muted);font-size:12px}
+@media print{.filters,#lang-toggle,[data-copy]{display:none!important}.finding,.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div><h1><span lang="en">Parspack audit report</span><span lang="fa">گزارش ممیزی پارس‌پک</span></h1>
+<div class="meta"><span lang="en">Generated</span><span lang="fa">تاریخ تهیه</span>: <span lang="en"><bdi dir="ltr">2026-12-26T10:00:00.000Z</bdi></span><span lang="fa"><bdi dir="ltr" data-jdate="2026-12-26T10:00:00.000Z">2026-12-26T10:00:00.000Z</bdi></span> · <span lang="en">Source</span><span lang="fa">منبع داده</span>: <span lang="en">saved inventory</span><span lang="fa">فهرست ذخیره‌شده</span> · 0 <span lang="en">Resources</span><span lang="fa">منابع</span> · 0 <span lang="en">requests</span><span lang="fa">درخواست</span></div></div>
+<div><span class="badge g-NA" title="Grade">N/A</span> <span class="num">-</span>
+<button type="button" id="lang-toggle"><span lang="en">فارسی</span><span lang="fa">English</span></button></div>
+</header>
+<p class="meta"><span lang="en">Unofficial: not affiliated with or endorsed by Parspack. Read-only: this report was produced without changing anything in the account.</span><span lang="fa">غیررسمی: این ابزار وابسته به پارس‌پک نیست و مورد تأیید آن نیست. فقط‌خواندنی: این گزارش بدون هیچ تغییری در حساب تهیه شده است.</span></p>
+<h2><span lang="en">Scores</span><span lang="fa">امتیازها</span></h2>
+<div class="cards"><div class="card"><div><span lang="en">Cloud Server</span><span lang="fa">سرور ابری</span></div><div><span class="num">-</span> <span class="meta">N/A</span></div><div class="bar"><i style="width:0%"></i></div></div><div class="card"><div><span lang="en">CDN</span><span lang="fa">CDN</span></div><div><span class="num">-</span> <span class="meta">N/A</span></div><div class="bar"><i style="width:0%"></i></div></div><div class="card"><div><span lang="en">SSL</span><span lang="fa">SSL</span></div><div><span class="num">-</span> <span class="meta">N/A</span></div><div class="bar"><i style="width:0%"></i></div></div><div class="card"><div><span lang="en">Domains</span><span lang="fa">دامنه‌ها</span></div><div><span class="num">-</span> <span class="meta">N/A</span></div><div class="bar"><i style="width:0%"></i></div></div></div>
+<div class="cards" style="margin-block-start:10px"><div class="card"><div><span lang="en">Security</span><span lang="fa">امنیت</span></div><div><span class="num">-</span> <span class="meta">N/A</span></div><div class="bar"><i style="width:0%"></i></div></div><div class="card"><div><span lang="en">Reliability</span><span lang="fa">پایداری</span></div><div><span class="num">-</span> <span class="meta">N/A</span></div><div class="bar"><i style="width:0%"></i></div></div><div class="card"><div><span lang="en">Cost</span><span lang="fa">هزینه</span></div><div><span class="num">-</span> <span class="meta">N/A</span></div><div class="bar"><i style="width:0%"></i></div></div><div class="card"><div><span lang="en">Hygiene</span><span lang="fa">نظم</span></div><div><span class="num">-</span> <span class="meta">N/A</span></div><div class="bar"><i style="width:0%"></i></div></div></div>
+<h2><span lang="en">Findings</span><span lang="fa">یافته‌ها</span> (0)</h2>
+<div class="filters"><button type="button" class="active" data-filter="sev" data-value="all"><span lang="en">All</span><span lang="fa">همه</span></button><button type="button" data-filter="sev" data-value="critical"><span lang="en">Critical</span><span lang="fa">بحرانی</span> (0)</button><button type="button" data-filter="sev" data-value="high"><span lang="en">High</span><span lang="fa">بالا</span> (0)</button><button type="button" data-filter="sev" data-value="medium"><span lang="en">Medium</span><span lang="fa">متوسط</span> (0)</button><button type="button" data-filter="sev" data-value="low"><span lang="en">Low</span><span lang="fa">پایین</span> (0)</button><button type="button" data-filter="sev" data-value="info"><span lang="en">Info</span><span lang="fa">اطلاعاتی</span> (0)</button></div>
+<div class="filters"><button type="button" class="active" data-filter="product" data-value="all"><span lang="en">All</span><span lang="fa">همه</span></button><button type="button" data-filter="product" data-value="server"><span lang="en">Cloud Server</span><span lang="fa">سرور ابری</span></button><button type="button" data-filter="product" data-value="cdn"><span lang="en">CDN</span><span lang="fa">CDN</span></button><button type="button" data-filter="product" data-value="ssl"><span lang="en">SSL</span><span lang="fa">SSL</span></button><button type="button" data-filter="product" data-value="domain"><span lang="en">Domains</span><span lang="fa">دامنه‌ها</span></button></div>
+<p><span lang="en">No open findings.</span><span lang="fa">یافتهٔ بازی وجود ندارد.</span></p>
+<h2><span lang="en">Coverage</span><span lang="fa">پوشش</span></h2>
+<table><thead><tr><th><span lang="en">Product</span><span lang="fa">محصول</span></th><th><span lang="en">Status</span><span lang="fa">وضعیت</span></th><th><span lang="en">Resources</span><span lang="fa">منابع</span></th><th><span lang="en">Gaps</span><span lang="fa">کمبودها</span></th></tr></thead><tbody><tr><td><span lang="en">Cloud Server</span><span lang="fa">سرور ابری</span></td><td><span lang="en">audited</span><span lang="fa">بررسی‌شده</span></td><td>0</td><td>0</td></tr><tr><td><span lang="en">CDN</span><span lang="fa">CDN</span></td><td><span lang="en">audited</span><span lang="fa">بررسی‌شده</span></td><td>0</td><td>0</td></tr><tr><td><span lang="en">SSL</span><span lang="fa">SSL</span></td><td><span lang="en">audited</span><span lang="fa">بررسی‌شده</span></td><td>0</td><td>0</td></tr><tr><td><span lang="en">Domains</span><span lang="fa">دامنه‌ها</span></td><td><span lang="en">audited</span><span lang="fa">بررسی‌شده</span></td><td>0</td><td>0</td></tr></tbody></table>
+
+
+<footer>parspack-auditor 0.1.0 · <span lang="en">Unofficial: not affiliated with or endorsed by Parspack. Read-only: this report was produced without changing anything in the account.</span><span lang="fa">غیررسمی: این ابزار وابسته به پارس‌پک نیست و مورد تأیید آن نیست. فقط‌خواندنی: این گزارش بدون هیچ تغییری در حساب تهیه شده است.</span></footer>
+</main>
+<script>(function(){
+var h=document.documentElement;
+function setLang(l){h.setAttribute('data-lang',l);h.lang=l;h.dir=l==='fa'?'rtl':'ltr';try{localStorage.setItem('parspack-audit-lang',l)}catch(e){}}
+try{var s=localStorage.getItem('parspack-audit-lang');if(s==='en'||s==='fa')setLang(s)}catch(e){}
+document.getElementById('lang-toggle').addEventListener('click',function(){setLang(h.getAttribute('data-lang')==='fa'?'en':'fa')});
+var fmt=null;try{fmt=new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn',{dateStyle:'medium',timeZone:'UTC'})}catch(e){}
+document.querySelectorAll('[data-jdate]').forEach(function(el){try{if(fmt)el.textContent=fmt.format(new Date(el.getAttribute('data-jdate')))}catch(e){}});
+var sev='all',prod='all';
+function apply(){
+document.querySelectorAll('.finding').forEach(function(f){var ok=(sev==='all'||f.getAttribute('data-sev')===sev)&&(prod==='all'||f.getAttribute('data-product')===prod);f.classList.toggle('hidden',!ok)});
+document.querySelectorAll('.sev-group').forEach(function(g){g.classList.toggle('hidden',!g.querySelector('.finding:not(.hidden)'))})}
+document.querySelectorAll('[data-filter]').forEach(function(b){b.addEventListener('click',function(){
+var k=b.getAttribute('data-filter'),v=b.getAttribute('data-value');if(k==='sev')sev=v;else prod=v;
+document.querySelectorAll('[data-filter="'+k+'"]').forEach(function(x){x.classList.toggle('active',x===b)});apply()})});
+document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
+var t=document.getElementById(b.getAttribute('data-copy')).textContent;
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){b.classList.add('active')},function(){})})});
+})();</script>
+</body>
+</html>

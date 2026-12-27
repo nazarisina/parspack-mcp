@@ -2,16 +2,20 @@
 /**
  * Packaging smoke test (npm run test:pack; run `npm run build` first).
  *
- * 1. `npm pack` parspack-mcp and parspack-cli into a temp directory.
+ * 1. `npm pack` parspack-mcp, parspack-cli and parspack-auditor into a temp
+ *    directory.
  * 2. Check each tarball: no dependency on the private @parspack/* core, no
  *    TypeScript sources or tests, an executable entry point with a shebang.
- * 3. Install both tarballs into a clean temp project.
+ * 3. Install the tarballs into a clean temp project.
  * 4. Run the installed binaries: parspack-mcp --version and tools/list +
  *    tools/call over stdio; parspack --version, search, call --dry-run (the
- *    dummy token must not appear) and completion.
+ *    dummy token must not appear) and completion; parspack-audit --version,
+ *    --demo (JSON report with every rule; exit 10 with --fail-on critical)
+ *    and --plan (GET operations only), offline and without a token.
  *
- * With `--tarballs <dir>` steps 1 and 2 are skipped and the parspack-mcp-*.tgz /
- * parspack-cli-*.tgz already in <dir> are installed instead. That needs no
+ * With `--tarballs <dir>` steps 1 and 2 are skipped and the parspack-mcp-*.tgz,
+ * parspack-cli-*.tgz and parspack-auditor-*.tgz already in <dir> are installed
+ * instead. That needs no
  * build and no dev dependencies, so CI uses it to run packages built on a
  * current Node.js under the oldest supported ones (Node 18 / 20).
  *
@@ -28,6 +32,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES = [
   { name: "parspack-mcp", dir: "packages/mcp", bin: "parspack-mcp" },
   { name: "parspack-cli", dir: "packages/cli", bin: "parspack" },
+  { name: "parspack-auditor", dir: "packages/auditor", bin: "parspack-audit" },
 ];
 const DUMMY_TOKEN = "pack_smoke_dummy_token_not_real";
 const isWin = process.platform === "win32";
@@ -62,6 +67,15 @@ function npm(args, cwd) {
     : spawnSync("npm", args, { cwd, encoding: "utf8", shell: isWin, env: cleanEnv() });
   if (res.status !== 0) throw new Error(`npm ${args.join(" ")} failed (${res.status}):\n${res.stdout}\n${res.stderr}`);
   return res.stdout;
+}
+
+/** JSON.parse that returns undefined (so the check that follows fails) instead of throwing. */
+function parseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 }
 
 function node(script, args, options = {}) {
@@ -101,7 +115,7 @@ function mcpSession(script, messages, env, waitForIds) {
   });
 }
 
-/** Steps 1 and 2: `npm pack` both packages into `packs` and check what the tarballs contain. */
+/** Steps 1 and 2: `npm pack` the packages into `packs` and check what the tarballs contain. */
 function packAndCheck(packs) {
   for (const p of PACKAGES) {
     if (!existsSync(join(root, p.dir, "dist", "index.js"))) throw new Error(`${p.dir}/dist/index.js is missing: run \`npm run build\` first.`);
@@ -156,14 +170,14 @@ async function main() {
       const installed = join(app, "node_modules", p.name);
       const pkg = JSON.parse(readFileSync(join(installed, "package.json"), "utf8"));
       const deps = Object.keys(pkg.dependencies ?? {});
-      check(!deps.some((d) => d.startsWith("@parspack/")), `${p.name}@${pkg.version} does not depend on the private core (dependencies: ${deps.join(", ") || "none"})`);
+      check(!deps.some((d) => d.startsWith("@parspack/")), `${p.name}@${pkg.version} does not depend on a private @parspack/* package (dependencies: ${deps.join(", ") || "none"})`);
       p.version = pkg.version;
       p.script = join(installed, pkg.bin[p.bin]);
       check(readFileSync(p.script, "utf8").startsWith("#!/usr/bin/env node"), `${p.name} bin "${p.bin}" starts with a node shebang`);
       const shim = join(app, "node_modules", ".bin", isWin ? `${p.bin}.cmd` : p.bin);
       check(existsSync(shim), `npm linked the "${p.bin}" command`);
     }
-    const [mcp, cli] = PACKAGES;
+    const [mcp, cli, auditor] = PACKAGES;
 
     console.log("\n4. Run parspack-mcp");
     const mcpVersion = node(mcp.script, ["--version"], { env: cleanEnv() });
@@ -203,6 +217,28 @@ async function main() {
     check(usage.status === 2 && usage.stderr.includes("Did you mean server?"), "an unknown command exits 2 with a suggestion");
     const completion = node(cli.script, ["completion", "bash"], { env: cliEnv });
     check(completion.status === 0 && completion.stdout.includes("_parspack_complete"), "parspack completion bash prints the script");
+
+    console.log("\n6. Run parspack-audit (auditor)");
+    // No token and no config file: --demo and --plan must work offline.
+    const auditCwd = join(work, "audit");
+    mkdirSync(auditCwd, { recursive: true });
+    const auditOpts = { env: cleanEnv({ PARSPACK_CONFIG_DIR: join(work, "config") }), cwd: auditCwd };
+    const av = node(auditor.script, ["--version"], auditOpts);
+    check(av.status === 0 && av.stdout.trim().endsWith(auditor.version), `parspack-audit --version prints ${auditor.version}`);
+    const demo = node(auditor.script, ["--demo", "-f", "json"], auditOpts);
+    const report = parseJson(demo.stdout);
+    check(demo.status === 0 && report?.schemaVersion === "1.0", "parspack-audit --demo -f json prints a schema 1.0 report and exits 0");
+    check(report?.tool?.version === auditor.version, "the demo report carries the package version");
+    check(
+      Array.isArray(report?.rules) && report.rules.length > 0 && report.rules.length === report?.tool?.rules,
+      `the demo report lists every rule (${report?.rules?.length ?? 0})`,
+    );
+    const plan = node(auditor.script, ["--plan", "-f", "json"], auditOpts);
+    const planned = parseJson(plan.stdout);
+    const ops = Array.isArray(planned) ? planned.flatMap((p) => p.operations ?? []) : [];
+    check(plan.status === 0 && ops.length > 0 && ops.every((o) => o.method === "GET"), `parspack-audit --plan lists GET operations only (${ops.length})`);
+    const failOn = node(auditor.script, ["--demo", "--fail-on", "critical", "--quiet"], auditOpts);
+    check(failOn.status === 10, `parspack-audit --demo --fail-on critical exits 10 (got ${failOn.status})`);
   } finally {
     if (keep) console.log(`\nKept ${work}`);
     else rmSync(work, { recursive: true, force: true });

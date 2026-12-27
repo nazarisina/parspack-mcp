@@ -1,0 +1,22 @@
+{
+  "status": "success",
+  "message": "Nameservers fetched successfully",
+  "data": {
+    "ns1": {
+      "ns": "ns1.example.com",
+      "ip": "1.2.3.4"
+    },
+    "ns2": {
+      "ns": "ns2.example.com",
+      "ip": "1.2.3.4"
+    },
+    "ns3": {
+      "ns": "ns3.example.com",
+      "ip": "1.2.3.4"
+    },
+    "ns4": {
+      "ns": "ns4.example.com",
+      "ip": "1.2.3.4"
+    }
+  }
+}

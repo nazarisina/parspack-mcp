@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": [
+    {
+      "id": "Q5rGXaKV",
+      "uuid": "123e4567-e89b-12d3-a456-426614174000",
+      "target_domain": "miller.com",
+      "status": "active",
+      "plan": "free",
+      "expire_at": "2024-01-13"
+    },
+    {
+      "id": "Q5rGXaKV",
+      "uuid": "123e4567-e89b-12d3-a456-426614174001",
+      "target_domain": "kunze.org",
+      "status": "setup_required",
+      "plan": "free",
+      "expire_at": "2024-01-13"
+    },
+    {
+      "id": "Q5rGXaKV",
+      "uuid": "123e4567-e89b-12d3-a456-426614174002",
+      "target_domain": "kunze.org",
+      "status": "payment_pending",
+      "plan": "standard",
+      "expire_at": "2024-01-13"
+    },
+    {
+      "id": "Q5rGXaKV",
+      "uuid": "123e4567-e89b-12d3-a456-426614174003",
+      "target_domain": "cremin.com",
+      "status": "pending",
+      "plan": "standard",
+      "expire_at": "2024-01-13"
+    }
+  ]
+}

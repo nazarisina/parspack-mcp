@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": {
+    "min_tls_version": "1.0"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "message": "Operation finished successfully.",
+  "data": {
+    "enabled": false,
+    "max_age": 60
+  }
+}
