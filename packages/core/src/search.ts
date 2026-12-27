@@ -84,6 +84,7 @@ const SYNONYMS: Record<string, string[]> = {
 export function tokenize(text: string): string[] {
   return text
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]{2,})s\b/g, "$1S") // plural acronyms: "VMs" -> "VMS" (one word), not "V Ms"
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2") // "VMSizes" -> "VM Sizes"
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -166,7 +167,8 @@ export class OperationIndex {
       else if (term.length >= 4 && entry.text[field].includes(term)) quality = 0.4;
       best = Math.max(best, weight * quality);
     }
-    for (const synonym of SYNONYMS[term] ?? []) {
+    // Own keys only: a query word such as "constructor" must not hit Object.prototype.
+    for (const synonym of Object.hasOwn(SYNONYMS, term) ? SYNONYMS[term]! : []) {
       for (const field of Object.keys(FIELD_WEIGHTS) as Field[]) {
         if (entry.words[field].has(synonym)) best = Math.max(best, FIELD_WEIGHTS[field] * SYNONYM_FACTOR);
       }

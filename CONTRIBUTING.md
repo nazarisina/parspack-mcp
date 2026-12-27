@@ -6,7 +6,7 @@ Thanks for helping improve `parspack-mcp` and `parspack-cli`! Bug reports, docum
 
 ## Setup
 
-Requirements: Node.js 20+ for development (the published packages run on 18+), npm, git. Bun is only needed to build the standalone CLI binaries.
+Requirements: Node.js 22.12+ for development (the test runner, vitest 5, does not start on older versions), npm, git. The published packages still run on Node.js 18+: CI runs the build, tests, docs check and coverage on Node 22 and 24, and a separate "Runtime smoke" job installs the packed tarballs on Node 18 and 20 and runs both binaries (`node scripts/test-pack.mjs --tarballs <dir>`). Keep runtime code compatible with Node 18. Bun is only needed to build the standalone CLI binaries.
 
 ```bash
 git clone https://github.com/nazarisina/parspack-mcp.git

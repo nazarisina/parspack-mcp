@@ -13,7 +13,7 @@
 - فرمان‌های فهرست یک آرایه چاپ می‌کنند، پس query می‌تواند با projection شروع شود: `[*].name` یا `[].name`. اگر query با نام یک فیلد یا `{…}` شروع شود، روی تک‌تک آیتم‌ها اعمال می‌شود؛ پس `--query name` همان `[*].name` است و `--query '{name: name, status: status}'` برای هر آیتم یک شیء می‌سازد. اندیس، فیلتر و تابع روی خود آرایه اعمال می‌شوند: `[0].name`، `[?status=='off'].name`، `length(@)`.
 - `-o yaml` رشته‌هایی را که parserهای YAML 1.1 (PyYAML، `yaml.v2` در Go، Ansible) ممکن است بولی، null یا عدد بخوانند، مثل `"off"`، `"yes"`، `"n"`، `"~"` و `"123"`، داخل گیومه می‌گذارد.
 - `--all` در فرمان‌های فهرست و در `call` برای GETهای صفحه‌بندی‌شده همهٔ صفحه‌ها را می‌گیرد (تا `--max-pages`، پیش‌فرض ۱۰۰).
-- `--no-color` یا `NO_COLOR=1` رنگ‌ها را خاموش می‌کند (وقتی خروجی ترمینال نیست خودشان خاموش‌اند).
+- `--no-color` یا `NO_COLOR=1` رنگ‌ها را خاموش می‌کند (وقتی خروجی ترمینال نیست خودشان خاموش‌اند). `FORCE_COLOR=1` رنگ‌ها را در pipe هم روشن نگه می‌دارد (مثلاً برای `less -R`)؛ `NO_COLOR` و `--no-color` همچنان مقدم‌اند. stdout و stderr جداگانه تصمیم می‌گیرند.
 
 </div>
 
@@ -124,7 +124,7 @@ deploy-dns:
     PARSPACK_PRODUCTS: cdn
   script:
     - apt-get update && apt-get install -y curl ca-certificates
-    - curl -fsSLo /usr/local/bin/parspack https://github.com/nazarisina/parspack-mcp/releases/download/cli-v0.1.0/parspack-linux-x64
+    - curl -fsSLo /usr/local/bin/parspack https://github.com/nazarisina/parspack-mcp/releases/download/cli-v0.1.1/parspack-linux-x64
     - chmod +x /usr/local/bin/parspack
     - parspack cdn dns upsert example.com www A 203.0.113.10 -o json
 ```

@@ -11,7 +11,7 @@
 - List commands print an array, so a query can start with a projection: `[*].name` or `[].name`. A query that starts with a field name or `{…}` is applied to each item, so `--query name` is the same as `[*].name` and `--query '{name: name, status: status}'` gives one object per item. Indexes, filters and functions apply to the array itself: `[0].name`, `[?status=='off'].name`, `length(@)`.
 - `-o yaml` quotes strings that YAML 1.1 parsers (PyYAML, Go `yaml.v2`, Ansible) would otherwise read as booleans, nulls or numbers, such as `"off"`, `"yes"`, `"n"`, `"~"` and `"123"`.
 - `--all` follows pagination on list commands and on `call` for paginated GETs (up to `--max-pages`, default 100).
-- `--no-color` or `NO_COLOR=1` turns colors off (they are already off when output is not a terminal).
+- `--no-color` or `NO_COLOR=1` turns colors off (they are already off when output is not a terminal). `FORCE_COLOR=1` keeps them on when piped (e.g. into `less -R`); `NO_COLOR` and `--no-color` still win. stdout and stderr decide separately.
 
 ```bash
 # Names of running VMs
@@ -86,7 +86,7 @@ deploy-dns:
     PARSPACK_PRODUCTS: cdn
   script:
     - apt-get update && apt-get install -y curl ca-certificates
-    - curl -fsSLo /usr/local/bin/parspack https://github.com/nazarisina/parspack-mcp/releases/download/cli-v0.1.0/parspack-linux-x64
+    - curl -fsSLo /usr/local/bin/parspack https://github.com/nazarisina/parspack-mcp/releases/download/cli-v0.1.1/parspack-linux-x64
     - chmod +x /usr/local/bin/parspack
     - parspack cdn dns upsert example.com www A 203.0.113.10 -o json
 ```

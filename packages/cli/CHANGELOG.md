@@ -2,6 +2,33 @@
 
 All notable changes to `parspack-cli` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.1.1] - 2026-12-27
+
+### Added
+- `parspack call` / `describe` suggest the closest operation ids for a mistyped one ("Did you mean server_list_all_vms?").
+- From the shared core: `PARSPACK_MAX_RESPONSE_BYTES` (default 16 MiB) caps how much of a response is read; safe reads are retried after connection errors; network errors and redirects come with a hint (timeout: raise `--timeout`; DNS; TLS; `PARSPACK_BASE_URL_<PRODUCT>`).
+
+### Changed
+- `overview -o table`: failed products show a short status cell (`unauthorized (401)`, `no access (403)`, `plan limit (403)`, `not found (404)`, `rate limited (429)`, `error 500`, `timeout`, `unreachable`) instead of the whole error message and hint; a note on stderr points to `-o json` / `--debug`, which keep the full details (`--debug` prints them on stderr).
+- `overview`: products turned off by `--products` / `PARSPACK_PRODUCTS` are reported as "product disabled (--products / PARSPACK_PRODUCTS)" (was the MCP server's "not enabled on this server").
+- Price quotes in the confirmation prompt show prices with thousands separators and the currency unit when the API sends one (e.g. `price_monthly 3,500,000 IRR`); nested quotes (TLD tables) are flattened to `domain.register`-style keys.
+- `FORCE_COLOR` forces colors even when output is piped (`FORCE_COLOR=0` turns them off); `NO_COLOR` and `--no-color` still win. stdout and stderr now decide separately, so `parspack … -o table | less` gets plain data while warnings on the terminal stay colored (previously one stream being a terminal colored both). Commander's help / error output follows the same rules.
+
+### Fixed
+- The value of a misspelled secret option (`--tokn=…`, `--api-key …`, `--password=…`, any unknown option whose name looks like a token, secret, password, key or auth) was echoed in the "unknown option" error; it is now redacted.
+- `overview -o json`: a product's error lost the API's own message (it was cut after the hint line); errors are now flattened to one line of up to 600 characters.
+- Billable and destructive calls with missing or invalid arguments (or no credentials) fetched a price quote and asked for confirmation before failing with "Missing required argument(s)". Arguments and credentials are now checked first.
+- `--param __proto__.x=1` (and `constructor` / `prototype` key parts) polluted `Object.prototype` for the rest of the process; such keys are now rejected as a usage error.
+- `profiles use|remove` and `logout --profile` accepted names such as `constructor` or `toString` (and reported success); a `__proto__` profile in a hand-edited config lent its token to every profile name.
+- `--query` read inherited object properties (for example `--query constructor`); only an item's own fields are read now.
+- `--debug` printed request-body passwords in clear (for example `hosting email create`); secret fields are now masked, as in `--dry-run`.
+- Commander's own messages (for example "unknown option '--tokn=…'") and top-level errors now redact every `PARSPACK_*` token, API key and secret from the environment, not only the API token.
+- `cdn` commands given a host inside nested zones (e.g. `a.shop.example.com` with zones `shop.example.com` and `example.com`) failed as ambiguous; the most specific zone now wins.
+- `parspack search VMs` matched nothing useful (plural acronyms were split); `parspack search constructor` crashed.
+- A token or header value with line breaks or non-Latin characters failed with a misleading network error; it is now an authentication / usage error with a hint.
+
 ## [0.1.0] - 2026-12-26
 
 First release.
@@ -19,4 +46,5 @@ First release.
 - Standalone binaries built with Bun for linux-x64, linux-arm64, darwin-x64, darwin-arm64 and windows-x64, attached to `cli-v*` releases with `SHA256SUMS`.
 - Documentation in English and Persian, with a command reference generated from the CLI.
 
+[0.1.1]: https://github.com/nazarisina/parspack-mcp/releases/tag/cli-v0.1.1
 [0.1.0]: https://github.com/nazarisina/parspack-mcp/releases/tag/cli-v0.1.0

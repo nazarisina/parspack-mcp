@@ -270,7 +270,8 @@ function evalSteps(steps: Node[], value: unknown): unknown {
       case "current":
         break;
       case "field":
-        current = isObj(current) ? (current[node.name] ?? null) : null;
+        // Own fields only: "constructor" or "__proto__" must not reach Object.prototype.
+        current = isObj(current) && Object.hasOwn(current, node.name) ? (current[node.name] ?? null) : null;
         break;
       case "index":
         if (!Array.isArray(current)) return null;
@@ -278,7 +279,9 @@ function evalSteps(steps: Node[], value: unknown): unknown {
         break;
       case "hash": {
         const out: Record<string, unknown> = {};
-        for (const [key, pipe] of node.entries) out[key] = evalPipe(pipe, current) ?? null;
+        for (const [key, pipe] of node.entries) {
+          Object.defineProperty(out, key, { value: evalPipe(pipe, current) ?? null, enumerable: true, writable: true, configurable: true });
+        }
         current = out;
         break;
       }

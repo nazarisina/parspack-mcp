@@ -113,8 +113,11 @@ export async function resolveZone(ctx: CuratedContext, input: string): Promise<R
   if (!found.ok) throw apiError("CDN zones", found.error, found.status, found.blocked);
   const exact = found.matches.filter((m) => m.match !== "partial");
   const partial = found.matches.filter((m) => m.match === "partial");
-  // A subdomain may match a zone and its parent zone; the longest (most specific) wins.
-  const best = exact.length > 1 && exact[0]!.match !== exact[1]!.match ? [exact[0]!] : exact;
+  // A subdomain may match a zone and its parent zone(s); the longest (most specific) wins.
+  // Matches are sorted by kind, then by domain length (longest first): the first one is
+  // the answer unless the next one is as good (same kind, same length: e.g. a duplicate).
+  const domainLength = (m: (typeof exact)[number]): number => String(m.zone.domain ?? "").length;
+  const best = exact.length > 1 && (exact[0]!.match !== exact[1]!.match || domainLength(exact[0]!) > domainLength(exact[1]!)) ? [exact[0]!] : exact;
   const chosen = pick("CDN zone", q, best, partial, (m) => m.zone);
   return { kind: "resolved", id: String(chosen.zone.uuid), label: String(chosen.zone.domain ?? chosen.zone.uuid), lookedUp: true, details: chosen.zone };
 }

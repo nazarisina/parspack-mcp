@@ -16,6 +16,7 @@
     "stats": "tsx scripts/generate.ts --stats",
     "typecheck": "tsc -p tsconfig.json",
     "build": "npm run generate && npm run typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
   }
 }

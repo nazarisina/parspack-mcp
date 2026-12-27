@@ -1,5 +1,5 @@
-import type { Config, Env } from "./config.js";
-import { debug, redact } from "./log.js";
+import { DEFAULT_MAX_RESPONSE_BYTES, type Config, type Env } from "./config.js";
+import { debug, redact, redactSecretFields } from "./log.js";
 import type { OperationDef, Product } from "./types.js";
 
 export { redact };
@@ -74,6 +74,21 @@ function cleanToken(value: string | undefined): string | undefined {
   return token || undefined;
 }
 
+/** True when a value can be sent as an HTTP header value (visible Latin-1, spaces and tabs; no CR, LF or NUL). */
+function headerSafe(value: string): boolean {
+  return /^[\t\x20-\x7e\x80-\xff]*$/.test(value);
+}
+
+/** A credential from the environment, checked so a pasted line break or invisible character fails clearly (never echoing it). */
+function credential(value: string, variable: string): string {
+  if (!headerSafe(value)) {
+    throw new RequestError(
+      `${variable} contains characters that cannot be sent in an HTTP header (a line break or an invisible / non-Latin character, often from copy-paste). Copy the token again.`,
+    );
+  }
+  return value;
+}
+
 /**
  * Auth headers for an operation, from the schemes its spec entry declares.
  * Order: product-specific token, product-specific API key, shared token.
@@ -86,13 +101,13 @@ export function authHeaders(op: OperationDef, env: Env): { headers: Record<strin
 
   const productToken = cleanToken(env[`PARSPACK_${P}_TOKEN`]);
   if (bearer && productToken) {
-    return { headers: { Authorization: `Bearer ${productToken}` }, secrets: [productToken] };
+    return { headers: { Authorization: `Bearer ${credential(productToken, `PARSPACK_${P}_TOKEN`)}` }, secrets: [productToken] };
   }
   const key = env[`PARSPACK_${P}_API_KEY`]?.trim();
-  if (apiKey && key) return { headers: { [apiKey.name]: key }, secrets: [key] };
+  if (apiKey && key) return { headers: { [apiKey.name]: credential(key, `PARSPACK_${P}_API_KEY`) }, secrets: [key] };
   const sharedToken = cleanToken(env.PARSPACK_API_TOKEN);
   if (bearer && sharedToken) {
-    return { headers: { Authorization: `Bearer ${sharedToken}` }, secrets: [sharedToken] };
+    return { headers: { Authorization: `Bearer ${credential(sharedToken, "PARSPACK_API_TOKEN")}` }, secrets: [sharedToken] };
   }
 
   const options = [
@@ -165,7 +180,9 @@ export function buildRequest(
     "Accept-Language": config.lang,
     "User-Agent": config.userAgent || "parspack",
   };
-  const body: Record<string, unknown> = {};
+  // No prototype: an argument named "__proto__" becomes a plain JSON key
+  // instead of silently replacing the object's prototype (and vanishing).
+  const body: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   const byName = new Map(op.params.map((p) => [p.name, p]));
 
   for (const [name, value] of Object.entries(args)) {
@@ -185,9 +202,16 @@ export function buildRequest(
       case "query":
         appendQuery(search, param.wire, value);
         break;
-      case "header":
-        if (value !== null && value !== "") headers[param.wire] = String(value);
+      case "header": {
+        if (value === null || value === "") break;
+        if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
+          throw new RequestError(`Header parameter "${name}" must be a string`);
+        }
+        const text = String(value);
+        if (!headerSafe(text)) throw new RequestError(`Invalid value for header parameter "${name}": line breaks and non-Latin characters are not allowed`);
+        headers[param.wire] = text;
         break;
+      }
       case "body":
         body[param.wire] = value;
         break;
@@ -197,7 +221,7 @@ export function buildRequest(
   for (const p of op.params) {
     if (p.in === "header" && headers[p.wire] === undefined) {
       const fallback = headerDefault(p.wire);
-      if (fallback) headers[p.wire] = fallback;
+      if (fallback) headers[p.wire] = credential(fallback, `PARSPACK_${P}_${p.wire.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`);
     }
   }
 
@@ -271,6 +295,54 @@ export function isRetryable(op: OperationDef, status: number): boolean {
   return false;
 }
 
+/** Transient connection failures (the request most likely never reached the application). */
+const TRANSIENT_NETWORK_CODES = new Set([
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "EPIPE",
+  "ETIMEDOUT",
+  "EAI_AGAIN",
+  "UND_ERR_SOCKET",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_CLOSED",
+]);
+
+/** Error code of a failed fetch: Node puts it on the error or on its cause. */
+export function networkErrorCode(error: unknown): string | undefined {
+  const err = error as { code?: unknown; cause?: { code?: unknown } } | undefined;
+  const code = err?.cause?.code ?? err?.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+/**
+ * Whether a request that failed without a response may be repeated: only
+ * side-effect-free, non-billable GETs, and only for transient connection
+ * errors (not timeouts: the server may still be working on the request).
+ */
+export function isRetryableNetworkError(op: OperationDef, error: unknown): boolean {
+  if (op.method !== "GET" || !op.readOnly || op.billable) return false;
+  const code = networkErrorCode(error);
+  return code !== undefined && TRANSIENT_NETWORK_CODES.has(code);
+}
+
+/** An actionable hint for a request that got no HTTP response. */
+export function networkHint(op: OperationDef, error: unknown, timedOut: boolean): string {
+  const base = `PARSPACK_BASE_URL_${envKey(op.product)}`;
+  const mayHaveRun = op.method === "GET" && op.readOnly ? "" : " The request may still have been applied: check the resource before repeating it.";
+  if (timedOut) {
+    return `The API did not answer in time. Retry later, or raise PARSPACK_TIMEOUT_MS (CLI: --timeout).${mayHaveRun}`;
+  }
+  const code = networkErrorCode(error) ?? "";
+  if (code === "ENOTFOUND" || code === "EAI_AGAIN") {
+    return `DNS lookup failed: check the network connection and DNS, and ${base} if you set it.`;
+  }
+  if (code === "ECONNREFUSED") return `Connection refused: check the network, proxy and firewall, and ${base} if you set it.`;
+  if (/CERT|SSL|TLS|SELF_SIGNED|UNABLE_TO_VERIFY/.test(code)) {
+    return "TLS certificate problem: a proxy or antivirus may be intercepting HTTPS. Set NODE_EXTRA_CA_CERTS to its CA certificate, or check the system clock.";
+  }
+  return `Network error: the connection to the Parspack API failed (proxy, firewall or an unstable connection). Retry later.${mayHaveRun}`;
+}
+
 /** Retry-After in milliseconds (delta-seconds or HTTP date), or undefined. */
 export function parseRetryAfter(value: string | null, now = Date.now()): number | undefined {
   if (!value) return undefined;
@@ -308,6 +380,12 @@ function validationErrors(body: unknown): string[] {
 export function statusHint(op: OperationDef, status: number, body: unknown, retryAfterMs?: number): string | undefined {
   const P = envKey(op.product);
   switch (status) {
+    case 301:
+    case 302:
+    case 303:
+    case 307:
+    case 308:
+      return `The API answered with a redirect, which is never followed (the token must not be sent to another address). Check PARSPACK_BASE_URL_${P} if you set it (https, no extra path).`;
     case 400:
       return "Bad request: check the argument names and types against the tool's input schema.";
     case 401:
@@ -355,6 +433,62 @@ function redactDeep(value: unknown, secrets: readonly string[]): unknown {
   return value;
 }
 
+/** Thrown by readBody when the body exceeds the byte cap. */
+class BodyTooLarge extends Error {
+  constructor(readonly limit: number) {
+    super(`response body larger than ${limit} bytes`);
+  }
+}
+
+/**
+ * Read a response body as text, refusing more than `limit` bytes (checked
+ * against Content-Length up front, then while streaming), so a runaway
+ * response cannot exhaust memory.
+ */
+async function readBody(response: Response, limit: number): Promise<string> {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > limit) {
+    await response.body?.cancel().catch(() => {});
+    throw new BodyTooLarge(limit);
+  }
+  if (!response.body) return response.text();
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      throw new BodyTooLarge(limit);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
+/** True when a body is an HTML page (a proxy, gateway or login page instead of the JSON API). */
+export function looksLikeHtml(text: string, contentType: string | null): boolean {
+  if (contentType && /text\/html/i.test(contentType)) return true;
+  return /^\s*(<!doctype html|<html[\s>])/i.test(text);
+}
+
+/** One-line summary of an HTML page: its title and the start of its text. */
+export function summarizeHtml(html: string): string {
+  const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.replace(/\s+/g, " ").trim();
+  const text = html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+  const parts = [title ? `title "${title}"` : "", text && text !== title ? `text "${text}${text.length === 200 ? "…" : ""}"` : ""].filter(Boolean);
+  return `(HTML page, ${html.length} characters${parts.length > 0 ? `: ${parts.join("; ")}` : ""}; not a JSON API response)`;
+}
+
 /** Parse a response body and scrub secrets (also inside JSON strings, where they may arrive escaped). */
 function describeResponseBody(text: string, secrets: readonly string[]): unknown {
   const scrubbed = redact(text, secrets);
@@ -380,8 +514,18 @@ function dryRunRequest(request: BuiltRequest): DryRunRequest {
     method: request.method,
     url: request.url,
     headers,
-    ...(request.body !== undefined ? { body: JSON.parse(request.body) as unknown } : {}),
+    // Passwords, secrets and keys in the body are masked like the auth header.
+    ...(request.body !== undefined ? { body: redactSecretFields(JSON.parse(request.body)) } : {}),
   };
+}
+
+/** The request body for debug logs: secret-looking fields masked. */
+function loggedBody(body: string): string {
+  try {
+    return JSON.stringify(redactSecretFields(JSON.parse(body)));
+  } catch {
+    return body;
+  }
 }
 
 /** True when the current dry-run setting simulates this operation instead of sending it. */
@@ -420,27 +564,45 @@ export async function callApi(
   }
 
   const where = `${op.method} ${request.url.split("?")[0]}`;
+  const maxBytes = config.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   for (let attempt = 0; ; attempt++) {
     const started = Date.now();
     let response: Response;
     let text: string;
     try {
-      debug(config, `→ ${op.name} ${op.method} ${request.url}${request.body ? ` body=${request.body}` : ""}`, request.secrets);
+      debug(config, `→ ${op.name} ${op.method} ${request.url}${request.body ? ` body=${loggedBody(request.body)}` : ""}`, request.secrets);
       response = await fetchImpl(request.url, {
         method: request.method,
-        headers: request.headers,
+        // A fresh copy per attempt: nothing downstream can alter the shared request.
+        headers: { ...request.headers },
         ...(request.body !== undefined ? { body: request.body } : {}),
         signal: AbortSignal.timeout(config.timeoutMs),
         redirect: "manual", // never follow a redirect with the token attached
       });
-      text = await response.text();
+      text = await readBody(response, maxBytes);
     } catch (error) {
+      if (error instanceof BodyTooLarge) {
+        const message = redact(
+          `${op.name}: the response from ${where} is larger than ${error.limit} bytes and was not read.\n` +
+            "Hint: narrow the request (filters, a smaller per_page, one page at a time) or raise PARSPACK_MAX_RESPONSE_BYTES.",
+          request.secrets,
+        );
+        debug(config, message, request.secrets);
+        return { ok: false, status: response!.status, data: null, error: message, attempts: attempt + 1 };
+      }
       const err = error as Error & { cause?: { message?: string; code?: string } };
       const timedOut = err?.name === "TimeoutError" || err?.name === "AbortError";
+      if (!timedOut && attempt < config.maxRetries && isRetryableNetworkError(op, error)) {
+        const delay = backoffDelay(attempt, config);
+        debug(config, `retrying ${op.name} after ${networkErrorCode(error)} in ${delay} ms (attempt ${attempt + 2}/${config.maxRetries + 1})`);
+        await sleep(delay);
+        continue;
+      }
       const detail = timedOut
         ? `timed out after ${config.timeoutMs} ms (PARSPACK_TIMEOUT_MS)`
         : [err?.message, err?.cause?.code ?? err?.cause?.message].filter(Boolean).join(": ");
-      const message = redact(`${op.name}: request failed: ${where}: ${detail}`, request.secrets);
+      const retried = attempt > 0 ? ` after ${attempt + 1} attempts` : "";
+      const message = redact(`${op.name}: request failed: ${where}: ${detail}${retried}\nHint: ${networkHint(op, error, timedOut)}`, request.secrets);
       debug(config, message, request.secrets);
       return { ok: false, status: 0, data: null, error: message, attempts: attempt + 1 };
     }
@@ -465,7 +627,14 @@ export async function callApi(
     const redirect = location ? ` (redirect to ${location} not followed)` : "";
     const retried = attempt > 0 ? ` after ${attempt + 1} attempts` : "";
     const hint = statusHint(op, response.status, data, retryAfterMs);
-    const payload = data === null ? "(empty body)" : typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    const payload =
+      data === null
+        ? "(empty body)"
+        : typeof data === "string"
+          ? data.length > 500 && looksLikeHtml(data, response.headers.get("content-type"))
+            ? summarizeHtml(data)
+            : data
+          : JSON.stringify(data, null, 2);
     const message = [
       redact(`${op.name}: ${statusLine} from ${where}${redirect}${retried}`, request.secrets),
       ...(hint ? [`Hint: ${hint}`] : []),

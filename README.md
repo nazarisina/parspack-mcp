@@ -30,7 +30,7 @@ Both are safe by default: destructive and billable operations need an explicit d
 ## Development
 
 ```bash
-npm install          # npm workspaces; Node >= 20 for development (the packages run on Node >= 18)
+npm install          # npm workspaces; Node >= 22.12 for development (the packages run on Node >= 18)
 npm run build        # generate the catalog, typecheck and bundle every package
 npm test             # all workspaces
 npm run docs         # regenerate the tools reference (mcp) and the command reference (cli)

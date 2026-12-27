@@ -84,12 +84,14 @@ CLI همان متغیرهای [parspack-mcp](https://github.com/nazarisina/parsp
 | `PARSPACK_DENY_OPERATIONS` | خالی | نام یا الگوی عملیاتی که همیشه مسدودند ([ایمنی](safety.md)). |
 | `PARSPACK_DRY_RUN` | `false` | `true`: برای همهٔ فرمان‌ها مثل `--dry-run`. |
 | `PARSPACK_TIMEOUT_MS` | `30000` | مهلت هر درخواست (`--timeout` ثانیه می‌گیرد). |
-| `PARSPACK_MAX_RETRIES` | `3` | تلاش مجدد روی 429/502/503/504 برای درخواست‌های idempotent. |
+| `PARSPACK_MAX_RETRIES` | `3` | تلاش مجدد روی 429/502/503/504 برای درخواست‌های idempotent، و روی خطاهای اتصال (نه timeout) برای خواندن‌های بی‌اثر. |
+| `PARSPACK_MAX_RESPONSE_BYTES` | `16777216` | پاسخ‌های بزرگ‌تر از این (16 MiB) خوانده نمی‌شوند و فرمان با یک راهنما خطا می‌دهد. |
 | `PARSPACK_BASE_URL_<PRODUCT>` | از spec | آدرس پایهٔ جایگزین، مثلاً یک پراکسی. |
 | `PARSPACK_PAAS_NAMESPACE` | ندارد | مقدار پیش‌فرض هدر `namespace` برای فراخوانی‌های PaaS. |
 | `PARSPACK_LANG` | `en` | `Accept-Language`؛ `fa` برای پیام‌های فارسی API. |
 | `PARSPACK_DEBUG` | `false` | مثل `--debug`: درخواست‌ها را با توکن پنهان در stderr ثبت می‌کند. |
-| `NO_COLOR` | تنظیم‌نشده | هر مقداری رنگ‌ها را خاموش می‌کند (مثل `--no-color`). |
+| `NO_COLOR` | تنظیم‌نشده | هر مقدار غیرخالی رنگ‌ها را خاموش می‌کند (مثل `--no-color`)؛ بر `FORCE_COLOR` مقدم است. |
+| `FORCE_COLOR` | تنظیم‌نشده | رنگ حتی وقتی خروجی pipe شده است (`0` یا `false`: هرگز رنگ). `NO_COLOR` و `--no-color` مقدم‌اند. |
 | `CI` | تنظیم‌نشده | `true` باعث می‌شود CLI حتی روی ترمینال هم غیرتعاملی باشد. |
 
 ## محصولات

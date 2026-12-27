@@ -30,6 +30,8 @@
     "docs:check": "tsx scripts/docs.ts --check",
     "pretest": "npm run bundle",
     "test": "vitest run",
+    "precoverage": "npm run bundle",
+    "coverage": "vitest run --coverage",
     "start": "node dist/index.js",
     "prepublishOnly": "npm run build"
   },

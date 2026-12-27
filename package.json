@@ -18,6 +18,9 @@
     "build": "npm run build --workspaces",
     "pretest": "npm run build",
     "test": "npm run test --workspaces",
+    "precoverage": "npm run build",
+    "coverage": "npm run coverage --workspaces",
+    "test:pack": "node scripts/test-pack.mjs",
     "docs": "npm run docs --workspaces --if-present",
     "docs:check": "npm run docs:check --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"

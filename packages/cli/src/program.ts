@@ -1,5 +1,5 @@
 /** The commander tree and the top-level runner (error -> exit code mapping). */
-import { redact } from "@parspack/core";
+import { redact, secretsFromEnv } from "@parspack/core";
 import { Command, CommanderError, Option } from "commander";
 import { registerAccount } from "./commands/account.js";
 import { registerCdn } from "./commands/cdn.js";
@@ -8,6 +8,7 @@ import { complete, registerCompletion } from "./commands/completion.js";
 import { registerGeneric } from "./commands/generic.js";
 import { registerDomain, registerHosting, registerPaas, registerSsl } from "./commands/products.js";
 import { registerServer } from "./commands/server.js";
+import { colorEnabled } from "./colors.js";
 import { CliError, EXIT } from "./errors.js";
 import type { Io } from "./io.js";
 import { Stop } from "./runtime.js";
@@ -22,10 +23,15 @@ export function buildProgram(cli: CliContext): Command {
   program
     .exitOverride()
     .configureOutput({
-      writeOut: (s) => void io.stdout.write(s),
-      writeErr: (s) => void io.stderr.write(s),
+      // Commander echoes arguments in its errors ("unknown option '--x=…'"): scrub known secrets.
+      writeOut: (s) => void io.stdout.write(redact(s, cli.secrets ?? [])),
+      writeErr: (s) => void io.stderr.write(redact(s, cli.secrets ?? [])),
       getOutHelpWidth: () => io.stdout.columns ?? 100,
       getErrHelpWidth: () => io.stderr.columns ?? 100,
+      // Commander strips styling unless the stream has colors: decide like the rest of the CLI
+      // (its default looks at the real process streams, not ours).
+      getOutHasColors: () => colorEnabled(io.env, io.stdout, cli.noColor),
+      getErrHasColors: () => colorEnabled(io.env, io.stderr, cli.noColor),
     })
     .configureHelp({ showGlobalOptions: true, sortSubcommands: false })
     .showSuggestionAfterError(true);
@@ -76,30 +82,55 @@ Docs: https://github.com/nazarisina/parspack-mcp/tree/main/packages/cli#readme
   return program;
 }
 
-/** Secrets we can know without a runtime: the environment token and --token. */
-function knownSecrets(argv: readonly string[], io: Io): string[] {
-  const out: string[] = [];
-  for (const [k, v] of Object.entries(io.env)) if (/^PARSPACK_.*TOKEN$/.test(k) && v && v.length >= 4) out.push(v);
-  argv.forEach((a, i) => {
-    if (a === "--token" && argv[i + 1]) out.push(argv[i + 1]!);
+/** Option names that suggest a secret value (for options the CLI does not know, e.g. a misspelled --tokn). */
+const SECRET_OPTION = /tok|secret|pass|pwd|key|auth|cred/i;
+
+function knownOptionNames(program: Command): Set<string> {
+  const names = new Set<string>();
+  const walk = (cmd: Command): void => {
+    for (const o of cmd.options) for (const n of [o.long, o.short]) if (n) names.add(n);
+    cmd.commands.forEach(walk);
+  };
+  walk(program);
+  return names;
+}
+
+/**
+ * Secrets we can know without a runtime: every PARSPACK_* token / key / secret
+ * in the environment, --token values, and the values of unknown options whose
+ * name looks like a secret (`--tokn=…`, `--api-key …`): commander echoes
+ * unknown options in its error message.
+ */
+function knownSecrets(argv: readonly string[], io: Io, program: Command): string[] {
+  const out: string[] = [...secretsFromEnv(io.env)];
+  const known = knownOptionNames(program);
+  const end = argv.indexOf("--");
+  (end >= 0 ? argv.slice(0, end) : argv).forEach((a, i) => {
+    const next = argv[i + 1];
+    if (a === "--token" && next) out.push(next);
     if (a.startsWith("--token=")) out.push(a.slice(8));
+    const m = /^(--?[^=\s]+)(?:=(.*))?$/s.exec(a);
+    if (!m || known.has(m[1]!) || !SECRET_OPTION.test(m[1]!)) return;
+    if (m[2] !== undefined) out.push(m[2]);
+    else if (next && !next.startsWith("-")) out.push(next);
   });
   return out.filter((s) => s.length >= 4);
 }
 
 /** Run the CLI; resolves to the process exit code. */
 export async function run(argv: readonly string[], io: Io): Promise<number> {
-  const cli: CliContext = { io, examples: new Map() };
+  const noColorFlag = argv.includes("--no-color");
+  const cli: CliContext = { io, examples: new Map(), secrets: [], noColor: noColorFlag };
   const program = buildProgram(cli);
+  const secrets = knownSecrets(argv, io, program);
+  cli.secrets = secrets;
   if (argv[0] === "__complete") {
     const index = Number(argv[1]);
     const words = argv.slice(2);
     for (const c of complete(program, Number.isInteger(index) && index >= 0 ? index : words.length, words)) io.stdout.write(`${c}\n`);
     return EXIT.OK;
   }
-  const secrets = knownSecrets(argv, io);
-  const noColor = argv.includes("--no-color") || Boolean(io.env.NO_COLOR) || !io.stderr.isTTY;
-  const red = (s: string): string => (noColor ? s : `\x1b[31m${s}\x1b[39m`);
+  const red = (s: string): string => (colorEnabled(io.env, io.stderr, noColorFlag) ? `\x1b[31m${s}\x1b[39m` : s);
   try {
     await program.parseAsync([...argv], { from: "user" });
     return EXIT.OK;
