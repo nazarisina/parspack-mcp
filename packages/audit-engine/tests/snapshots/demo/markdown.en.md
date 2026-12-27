@@ -91,4 +91,4 @@
 
 ---
 
-<sub>parspack-auditor 0.1.0 · 36 rules · Unofficial: not affiliated with or endorsed by Parspack. Read-only: this report was produced without changing anything in the account.</sub>
+<sub>parspack-auditor 0.1.1 · 36 rules · Unofficial: not affiliated with or endorsed by Parspack. Read-only: this report was produced without changing anything in the account.</sub>

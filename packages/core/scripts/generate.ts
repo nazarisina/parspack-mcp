@@ -14,6 +14,7 @@ import { parse } from "yaml";
 import {
   ALL_OVERRIDE_NAMES,
   ARG_GATES,
+  PARAM_NOTES,
   isBillable,
   isDestructive,
   isReadOnly,
@@ -699,6 +700,12 @@ export function generate(specPath = resolve(ROOT, SPEC_FILE)): GeneratedCatalog 
         // fetch() cannot send a body with GET: documented GET "body" fields are query parameters.
         add(key, method === "GET" ? "query" : "body", schema, bodyRequired.has(key));
       }
+    }
+
+    for (const [arg, note] of Object.entries(PARAM_NOTES[name] ?? {})) {
+      const schema = properties[arg];
+      if (!schema) throw new Error(`PARAM_NOTES.${name}: no argument "${arg}"`);
+      schema.description = schema.description ? `${schema.description.replace(/\.?\s*$/, ".")} ${note}` : note;
     }
 
     const classifyInput = { name, method, path, tag: d.tag };

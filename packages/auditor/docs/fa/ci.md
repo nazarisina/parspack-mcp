@@ -87,7 +87,7 @@ jobs:
 
 <div dir="rtl">
 
-`if: always()` باعث می‌شود مرحله‌های بارگذاری حتی وقتی مرحلهٔ ممیزی با کد ۱۰ شکست می‌خورد اجرا شوند. برای خلاصهٔ فارسی، `--report markdown=audit.md` را با `--lang fa` اجرا کنید. فایل `.parspack-audit.yml` (دست‌کم با `version: 1`) را commit کنید، چون نتایج SARIF به آن وصل می‌شوند؛ [قالب‌های خروجی](outputs.md) را ببینید. برای اجرای تکرارپذیر نسخه را ثابت کنید (`npx --yes parspack-auditor@0.1.0`).
+`if: always()` باعث می‌شود مرحله‌های بارگذاری حتی وقتی مرحلهٔ ممیزی با کد ۱۰ شکست می‌خورد اجرا شوند. برای خلاصهٔ فارسی، `--report markdown=audit.md` را با `--lang fa` اجرا کنید. فایل `.parspack-audit.yml` (دست‌کم با `version: 1`) را commit کنید، چون نتایج SARIF به آن وصل می‌شوند؛ [قالب‌های خروجی](outputs.md) را ببینید. برای اجرای تکرارپذیر نسخه را ثابت کنید (`npx --yes parspack-auditor@0.1.1`).
 
 ## GitLab CI
 

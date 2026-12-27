@@ -63,6 +63,7 @@ See [Tool modes](tool-modes.md).
 | `PARSPACK_MAX_RESPONSE_CHARS` | `200000` | Longer responses are truncated (with a note) before they reach the model. Curated list tools drop items instead of cutting JSON in half. |
 | `PARSPACK_MAX_RESPONSE_BYTES` | `16777216` | Largest API response body that is read (16 MiB). A bigger body is abandoned with an error and a hint, so a runaway response cannot exhaust memory. |
 | `PARSPACK_DEBUG` | `false` | `true`: log each request, response status, duration, retry and tool call to **stderr**, with tokens redacted. stdout is never used, because it carries the MCP protocol in stdio mode. |
+| `PARSPACK_SHOW_SECRETS` | `false` | Secrets in API responses are replaced with `"[REDACTED]"` before a tool result reaches the model: values of fields named like a private key, password, secret, token, API key or credential, and any PEM private key (also base64-encoded) in any string. Examples: the private key of a CDN edge certificate, the hosting account password from `hosting_host_detail`, CMS database passwords. Public certificates stay visible. `true` returns them in clear text and logs a warning to stderr at startup; only use it when the model really needs the secret. |
 
 ### Retries
 

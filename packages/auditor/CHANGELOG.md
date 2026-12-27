@@ -2,6 +2,16 @@
 
 All notable changes to `parspack-auditor` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Rule additions are minor releases; a change to a rule's default severity or a new major version of the JSON report schema is listed under "Changed".
 
+## 0.1.1 - 2026-12-27
+
+### Security
+
+- API responses now go through the shared core's secret redaction before the auditor's own sanitizer: any value under a field named like a private key, password, secret, token, API key or credential, and any string holding a PEM private key (also base64-encoded), becomes `"[REDACTED]"`. This also covers secrets under names the sanitizer's key list does not know, so they can no longer reach findings' evidence, `--inventory-out` files or reports. `PARSPACK_SHOW_SECRETS` is ignored: reports and inventories are always redacted.
+
+### Changed
+
+- `FORCE_COLOR` is supported with the same rules as `parspack-cli`: colours even when stdout is not a terminal (`FORCE_COLOR=0` or `false` turns them off); `NO_COLOR` and `--no-color` still win. Previously colours were only ever on for a terminal.
+
 ## 0.1.0 - 2026-12-26
 
 First release.
@@ -31,4 +41,5 @@ First release.
 - v0.2: Hosting and PaaS collectors and their rules; the remaining Cloud Server, CDN, SSL and Domains rules; the `parspack audit` subcommand in `parspack-cli`; the `parspack_audit` MCP tool in `parspack-mcp`; a Docker image; baselines (`--baseline`, `--new-only`).
 - v0.3: `--deep` (rules that need many extra requests).
 
+[0.1.1]: https://github.com/nazarisina/parspack-mcp/releases/tag/auditor-v0.1.1
 [0.1.0]: https://github.com/nazarisina/parspack-mcp/releases/tag/auditor-v0.1.0

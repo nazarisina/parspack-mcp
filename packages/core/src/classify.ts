@@ -96,6 +96,27 @@ export const ARG_GATES: Readonly<Record<string, ArgGate>> = {
   },
 };
 
+/**
+ * Notes appended to an argument's description, for rules the API enforces
+ * but the spec does not document (found against the live API).
+ */
+export const PARAM_NOTES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  cdn_order: {
+    records:
+      'Must contain exactly one apex record: an A or CNAME record with host "@" (otherwise HTTP 422 "There must be one apex A or CNAME record").',
+  },
+};
+
+/**
+ * Default request timeout for slow billable orders, used unless
+ * PARSPACK_TIMEOUT_MS (CLI: --timeout) is set. They often take longer than the
+ * usual 30 s, and a timeout leaves it unclear whether the order was placed.
+ */
+export const OPERATION_TIMEOUT_MS: Readonly<Record<string, number>> = {
+  cdn_order: 120_000,
+  hosting_create_host_order: 120_000,
+};
+
 export const ALL_OVERRIDE_NAMES: readonly string[] = [
   ...DESTRUCTIVE_INCLUDE,
   ...DESTRUCTIVE_EXCLUDE,
@@ -103,6 +124,8 @@ export const ALL_OVERRIDE_NAMES: readonly string[] = [
   ...BILLABLE_EXCLUDE,
   ...MUTATING_GET,
   ...Object.keys(ARG_GATES),
+  ...Object.keys(PARAM_NOTES),
+  ...Object.keys(OPERATION_TIMEOUT_MS),
 ];
 
 export function isMutatingGet(op: ClassifyInput): boolean {

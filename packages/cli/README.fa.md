@@ -77,7 +77,7 @@ parspack call server_list_snapshots_for_a_vm -p id=63e1-971a-654f-6bac --all -o 
 
 ## گزینه‌های سراسری
 
-`-o table|json|yaml|raw` (روی ترمینال جدول، در pipe خروجی JSON)، `--query <expr>` (فیلتر به سبک JMESPath)، `--all` (همهٔ صفحه‌ها)، `--wait`، `--dry-run`، `--yes`، `--allow-destructive`، `--allow-billing`، `--profile`، `--products`، `--timeout`، `--debug`، `--no-color`.
+`-o table|json|yaml|raw` (روی ترمینال جدول، در pipe خروجی JSON)، `--query <expr>` (فیلتر به سبک JMESPath)، `--all` (همهٔ صفحه‌ها)، `--wait`، `--dry-run`، `--yes`، `--allow-destructive`، `--allow-billing`، `--profile`، `--products`، `--timeout`، `--debug`، `--show-secrets`، `--no-color`.
 
 ## ایمنی
 
@@ -86,6 +86,7 @@ parspack call server_list_snapshots_for_a_vm -p id=63e1-971a-654f-6bac --all -o 
 - `PARSPACK_DENY_OPERATIONS="server_destroy_*,cdn_order"` عملیات را همیشه و قطعاً مسدود می‌کند.
 - فرمان‌های فقط‌خواندنی هیچ‌وقت سؤال نمی‌پرسند. `--dry-run` درخواست را (با توکن پنهان) چاپ می‌کند و چیزی نمی‌فرستد.
 - توکن هیچ‌وقت چاپ نمی‌شود: نه در خروجی، نه در خطاها، نه در dry-run و نه در لاگ `--debug`.
+- رازهایی که API برمی‌گرداند (کلید خصوصی گواهی CDN، گذرواژهٔ حساب هاست، گذرواژه‌های CMS) در همهٔ قالب‌های خروجی `[REDACTED]` چاپ می‌شوند، مگر با `--show-secrets`.
 
 کدهای خروج: `0` موفق، `1` خطای API، `2` خطای استفاده، `3` مسدود به‌دلیل قاعدهٔ ایمنی، `4` احراز هویت.
 

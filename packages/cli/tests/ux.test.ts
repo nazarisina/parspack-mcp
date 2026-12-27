@@ -590,7 +590,7 @@ describe("price quotes", () => {
     [["call", "domain_register_domain", "--param", "data.domain=shop.example.ir", "--param", "data.period=1"], /shop\.example\.ir\.register\s+100,000\n/],
     [withMinimal("ssl_create_a_new_ssl_order", { product_slug: "DV", domain: "example.com" }), /price\s+100,000\n/],
     [withMinimal("cdn_order", { domain: "example.com", plan: "pro", billing_cycle: "monthly" }), /price\s+990,000 IRR\n/],
-    [withMinimal("hosting_modify_host", { host_id: "h1abc" }), /cost\s+120,000 Toman\n/],
+    [withMinimal("hosting_modify_host", { host_id: "h1abc" }), /cost\s+120,000 T\n/],
   ])("%j shows the price (formatted) before asking", async (argv, price) => {
     const api = fakeApi({
       cdn_index_order_packages: () => ({ data: [{ slug: "pro", price: 990000, currency: "IRR" }, { slug: "free", price: 0, currency: "IRR" }] }),
@@ -613,6 +613,28 @@ describe("price quotes", () => {
     expect(res.stderr).toMatch(/memory\s+4096\n/);
     expect(res.stderr).toMatch(/transfer\s+2\n/);
     expect(res.stderr).not.toMatch(/currency\s/);
+  });
+
+  it("formats every price of the live cdn_index_order_packages shape, quarterly included (regression)", async () => {
+    const prices = { currency: "T", monthly: 1500000, quarterly: 4050000, semiannually: 7650000, annually: 14400000 };
+    const api = fakeApi({
+      cdn_index_order_packages: () => ({
+        success: true,
+        data: {
+          package_periods: [{ title: "monthly" }, { title: "quarterly" }, { title: "semiannually" }, { title: "annually" }],
+          packages: [{ plan: "free", prices: { ...prices, monthly: 0, quarterly: 0, semiannually: 0, annually: 0 } }, { plan: "standard", prices }],
+        },
+      }),
+    });
+    const res = await cli(withMinimal("cdn_order", { domain: "example.com", plan: "standard", billing_cycle: "quarterly" }), { fetch: api.fetch, answers: ["n"] });
+    expect(res.code, res.stderr).toBe(3);
+    // The chosen cycle's price first, then the whole table of the chosen plan only.
+    expect(res.stderr).toMatch(/\bprice\s+4,050,000 T\n/);
+    expect(res.stderr).toMatch(/prices\.quarterly\s+4,050,000 T\n/);
+    expect(res.stderr).toMatch(/prices\.semiannually\s+7,650,000 T\n/);
+    expect(res.stderr).toMatch(/prices\.annually\s+14,400,000 T\n/);
+    expect(res.stderr).not.toMatch(/\b(1500000|4050000|7650000|14400000)\b/);
+    expect(res.stderr).not.toContain("package_periods");
   });
 
   it("falls back gracefully when the quote cannot be narrowed or fetched", async () => {

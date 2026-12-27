@@ -77,6 +77,8 @@ export PARSPACK_DENY_OPERATIONS="server_destroy_*,cdn_destroy_service,hosting_de
 
 ## توکن‌ها
 
+رازهای پاسخ‌های API هم در همهٔ قالب‌های خروجی (`table`، `json`، `yaml`، `raw`) و در پیام‌های خطا پنهان می‌شوند: فیلدی که نامش شبیه کلید خصوصی، گذرواژه، secret، توکن، کلید API یا credential است به‌صورت `"[REDACTED]"` چاپ می‌شود (کلید می‌ماند)، و هر رشته‌ای که کلید خصوصی PEM (حتی base64 شده) دارد هم همین‌طور. این شامل کلید خصوصی گواهی لبهٔ CDN است (`cdn ssl show` در حالت جدول خلاصه‌ای نشان می‌دهد: نوع، وضعیت، انقضا، فعال بودن، دامنه‌ها)، گذرواژهٔ حساب هاست (`hosting show`) و گذرواژه‌های CMS. گواهی‌های عمومی دیده می‌شوند. `--show-secrets` (یا `PARSPACK_SHOW_SECRETS=true`) آن‌ها را با یک هشدار در stderr چاپ می‌کند.
+
 توکن هیچ‌وقت چاپ نمی‌شود: خروجی، پیام‌های خطا، dry run و لاگ‌های `--debug` پاک‌سازی می‌شوند. `whoami` و `profiles list` آن را پوشیده نشان می‌دهند (`abcd…wxyz`). `parspack login` یا `PARSPACK_API_TOKEN` را به `--token` ترجیح دهید که در تاریخچهٔ شل می‌ماند.
 
 ## کدهای خروج

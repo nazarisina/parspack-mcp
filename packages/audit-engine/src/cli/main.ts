@@ -1,7 +1,7 @@
 /** runCli(argv, io): parse flags, resolve options (flags > env > config file > defaults), run, render, exit code. */
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
-import { PRODUCT_NAMES, PRODUCTS, redact, secretsFromEnv, type Product } from "@parspack/core";
+import { colorEnabled, PRODUCT_NAMES, PRODUCTS, redact, secretsFromEnv, type Product } from "@parspack/core";
 import { DEFAULT_LIMITS, LIMIT_RANGES, defaultThresholds } from "../config/defaults.js";
 import { loadConfigFile } from "../config/load.js";
 import { applyThresholdFlag, mergeThresholds } from "../config/schema.js";
@@ -197,7 +197,8 @@ export function resolveOptions(flags: ParsedFlags, io: Io, now: number): Resolve
   });
   const minSeverity = flagStr(flags, "min-severity") ? (severityValue(flagStr(flags, "min-severity")!, "--min-severity") as Severity) : "info";
   const maxFindings = flagStr(flags, "max-findings") !== undefined ? intValue(flagStr(flags, "max-findings")!, "--max-findings", 0, 100_000) : 20;
-  const color = !flagBool(flags, "no-color") && !env.NO_COLOR && env.TERM !== "dumb" && Boolean(io.stdout.isTTY);
+  // Same rules as parspack-cli: --no-color, NO_COLOR (wins), FORCE_COLOR, TERM=dumb, then a terminal.
+  const color = colorEnabled(env, io.stdout, flagBool(flags, "no-color"));
   const output: OutputOptions = {
     format,
     formatExplicit: Boolean(formatRaw),

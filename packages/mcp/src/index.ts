@@ -26,6 +26,7 @@ Environment (see docs/en/configuration.md for all of them):
   PARSPACK_DENY_OPERATIONS      operation names / globs that are always blocked, e.g. domain_register_*,ssl_create_*
   PARSPACK_DRY_RUN              true = return requests instead of sending them; writes = simulate writes only
   PARSPACK_DEBUG                true = log requests to stderr (token redacted)
+  PARSPACK_SHOW_SECRETS         true = return private keys / passwords from API responses (default: [REDACTED])
   PARSPACK_TIMEOUT_MS           request timeout (default 30000)
   PARSPACK_MAX_RETRIES          retries for idempotent requests on 429/502/503/504 (default 3)
   PARSPACK_LANG                 Accept-Language (default en)
@@ -95,6 +96,9 @@ async function main(): Promise<void> {
     if (matchingNames(pattern, names).length === 0) {
       console.error(`parspack-mcp: warning: PARSPACK_DENY_OPERATIONS pattern "${pattern}" matches no operation`);
     }
+  }
+  if (config.showSecrets) {
+    console.error("parspack-mcp: warning: PARSPACK_SHOW_SECRETS=true: private keys and passwords in API responses are returned to the model in clear text.");
   }
 
   if (config.transport === "http") {

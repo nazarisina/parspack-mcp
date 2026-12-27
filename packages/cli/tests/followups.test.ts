@@ -261,7 +261,14 @@ describe("5. price quote formatting", () => {
   it.each([
     [{ price: 990000 }, { price: "990,000" }],
     [{ price: "990000", currency: "IRR" }, { price: "990,000 IRR" }],
-    [{ price_monthly: 3500000, memory: 4096, disk: 80, vcpus: 2, transfer: 4, slug: "s", currency: "Toman" }, { price_monthly: "3,500,000 Toman", memory: 4096, disk: 80, vcpus: 2, transfer: 4, slug: "s" }],
+    // Toman in any spelling is shown as "T".
+    [{ price_monthly: 3500000, memory: 4096, disk: 80, vcpus: 2, transfer: 4, slug: "s", currency: "Toman" }, { price_monthly: "3,500,000 T", memory: 4096, disk: 80, vcpus: 2, transfer: 4, slug: "s" }],
+    [{ price: 5000, currency: "IRT" }, { price: "5,000 T" }],
+    // Every billing-cycle key is a price (regression: quarterly was printed raw).
+    [
+      { plan: "standard", prices: { currency: "T", monthly: 150000, quarterly: 405000, semiannually: 765000, annually: 1440000, biennially: 2600000 } },
+      { plan: "standard", "prices.monthly": "150,000 T", "prices.quarterly": "405,000 T", "prices.semiannually": "765,000 T", "prices.annually": "1,440,000 T", "prices.biennially": "2,600,000 T" },
+    ],
     [{ "example.ir": { register: 100000, renew: 120000, transfer: 90000 } }, { "example.ir.register": "100,000", "example.ir.renew": "120,000", "example.ir.transfer": "90,000" }],
     [{ currency: "IRR", tld: { ir: { register: 100000 } } }, { "tld.ir.register": "100,000 IRR" }],
     [{ items: [{ cost: 1500, product_id: 12345 }] }, { "items.0.cost": "1,500", "items.0.product_id": 12345 }],

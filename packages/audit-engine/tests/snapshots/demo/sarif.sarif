@@ -6,7 +6,7 @@
       "tool": {
         "driver": {
           "name": "parspack-auditor",
-          "version": "0.1.0",
+          "version": "0.1.1",
           "informationUri": "https://github.com/nazarisina/parspack-mcp/tree/main/packages/auditor#readme",
           "rules": [
             {

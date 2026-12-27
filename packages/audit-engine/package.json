@@ -1,6 +1,6 @@
 {
   "name": "@parspack/audit-engine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Engine of parspack-auditor: read-only collectors, inventory, rules, scoring, suppressions, reporters and the command line. Not published: bundled into parspack-auditor.",
   "license": "MIT",
