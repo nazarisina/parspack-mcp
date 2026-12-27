@@ -77,7 +77,7 @@ jobs:
             audit.json
 ```
 
-`if: always()` keeps the upload steps running when the audit step fails with exit 10. Commit `.parspack-audit.yml` (at least `version: 1`): SARIF results are attached to it, see [Outputs](outputs.md#sarif). Pin a version (`npx --yes parspack-auditor@0.1.0`) if you want reproducible runs.
+`if: always()` keeps the upload steps running when the audit step fails with exit 10. Commit `.parspack-audit.yml` (at least `version: 1`): SARIF results are attached to it, see [Outputs](outputs.md#sarif). Pin a version (`npx --yes parspack-auditor@0.1.1`) if you want reproducible runs.
 
 ## GitLab CI
 

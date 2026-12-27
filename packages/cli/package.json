@@ -1,6 +1,6 @@
 {
   "name": "parspack-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Unofficial command-line client for every Parspack public API (Cloud Server, CDN, SSL, Domains, Hosting, PaaS): curated commands that look resources up by name, plus a generic `call` for all 490 operations.",
   "license": "MIT",
   "author": "parspack-mcp contributors",

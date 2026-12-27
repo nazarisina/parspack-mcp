@@ -1,5 +1,5 @@
 /** Kept equal to packages/auditor/package.json (checked by the test suite). */
-export const ENGINE_VERSION = "0.1.0";
+export const ENGINE_VERSION = "0.1.1";
 
 /** JSON report schema version (section 9.1). */
 export const SCHEMA_VERSION = "1.0";

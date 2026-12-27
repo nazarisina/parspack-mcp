@@ -132,7 +132,7 @@ parspack-audit --threshold certExpiryDays.high=21 --threshold stoppedVmDays=14 -
 | `--sarif-anchor` | `<path>` | config file path, else `.parspack-audit.yml` | SARIF: the file results are attached to |
 | `--quiet` | | | Terminal: grade, counts and exit reason only |
 | `--verbose` | | | Terminal and Markdown: add rationale and full evidence |
-| `--no-color` | | | No ANSI colours (also `NO_COLOR`, `TERM=dumb`, or a non-terminal stdout) |
+| `--no-color` | | | No ANSI colours (also `NO_COLOR`, `TERM=dumb`, or a non-terminal stdout unless `FORCE_COLOR` is set) |
 | **Gates** | | | |
 | `--fail-on` | `<level>` | `none` | Exit 10 when an open finding is at or above this level |
 | `--min-score` | `<0-100>` | none | Exit 11 when the overall score is lower (or null) |
@@ -175,6 +175,9 @@ parspack-audit --threshold certExpiryDays.high=21 --threshold stoppedVmDays=14 -
 | `PARSPACK_MAX_RETRIES` | | Retries for 429, 502, 503, 504 (default 3) |
 | `PARSPACK_DEBUG` | `--debug` | |
 | `PARSPACK_BASE_URL_<PRODUCT>` | | Override an API base URL, for example `PARSPACK_BASE_URL_CDN` (testing against a mock). Only `http(s)` URLs; the safety guard pins requests to these |
-| `NO_COLOR` | `--no-color` | Any value turns colours off |
+| `NO_COLOR` | `--no-color` | Any value turns colours off; wins over `FORCE_COLOR` |
+| `FORCE_COLOR` | | Colours on even when stdout is not a terminal (for example `FORCE_COLOR=1` in CI logs); `0` or `false` turns them off. Same rules as parspack-cli |
+
+`PARSPACK_SHOW_SECRETS` is ignored: secrets in API responses (private keys, passwords) are always redacted before they reach the inventory or a report.
 
 Token order: `PARSPACK_<PRODUCT>_TOKEN`, then `PARSPACK_API_TOKEN`, then the profile chosen by `--profile`, `PARSPACK_PROFILE`, the active profile, or `default`, read from `config.json` in the parspack-cli config directory. There is deliberately no `--token` flag.

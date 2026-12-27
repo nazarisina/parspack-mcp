@@ -176,7 +176,8 @@ describe("network failures (mocked fetch)", () => {
     expect(s.calls).toHaveLength(1);
     expect(result.error).toContain("ECONNRESET");
     expect(result.error).toContain("Hint:");
-    expect(result.error).toMatch(/may still have been applied/);
+    expect(result.error).toMatch(/the request may have been applied; check before retrying/i);
+    if (op.billable) expect(result.error).toContain("so nothing is ordered twice");
   });
 
   it("gives up after PARSPACK_MAX_RETRIES and says so", async () => {

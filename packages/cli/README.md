@@ -59,7 +59,7 @@ Resources are looked up by name: VMs by name, id or IP; CDN zones by domain (a s
 
 ## Global options
 
-`-o table|json|yaml|raw` (table on a terminal, JSON when piped), `--query <expr>` (JMESPath-style filter), `--all` (every page), `--wait`, `--dry-run`, `--yes`, `--allow-destructive`, `--allow-billing`, `--profile`, `--products`, `--timeout`, `--debug`, `--no-color`.
+`-o table|json|yaml|raw` (table on a terminal, JSON when piped), `--query <expr>` (JMESPath-style filter), `--all` (every page), `--wait`, `--dry-run`, `--yes`, `--allow-destructive`, `--allow-billing`, `--profile`, `--products`, `--timeout`, `--debug`, `--show-secrets`, `--no-color`.
 
 ## Safety
 
@@ -68,6 +68,7 @@ Resources are looked up by name: VMs by name, id or IP; CDN zones by domain (a s
 - `PARSPACK_DENY_OPERATIONS="server_destroy_*,cdn_order"` hard-blocks operations, always.
 - Read-only commands never prompt. `--dry-run` prints the request (token redacted) and sends nothing.
 - The token is never printed: not in output, errors, dry runs or `--debug` logs.
+- Secrets the API returns (CDN certificate private keys, the hosting account password, CMS passwords) print as `[REDACTED]` in every output format unless you pass `--show-secrets`.
 
 Exit codes: `0` ok, `1` API error, `2` usage error, `3` blocked by a safety rule, `4` authentication.
 

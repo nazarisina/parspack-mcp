@@ -89,9 +89,15 @@ PARSPACK_DENY_OPERATIONS="server_destroy_*,cdn_destroy_service,hosting_delete_ho
 
 این عملیات هیچ‌وقت به‌طور خودکار تکرار (retry) نمی‌شوند و `parspack_list_all` هم از اجرای آن‌ها خودداری می‌کند.
 
+## رازها در پاسخ‌ها
+
+بعضی پاسخ‌ها راز دارند: کلید خصوصی گواهی لبهٔ CDN (`cdn_index_ssl_certificate`، PEM با base64)، گذرواژهٔ حساب هاست (`hosting_host_detail`)، گذرواژه‌های مدیر و پایگاه دادهٔ CMS (`hosting_list_cms`، `hosting_get_cms_detail`)، گذرواژهٔ root یک VM (`server_reset_vm_password_using_otp`)، گذرواژهٔ آرشیو پشتیبان PaaS و secret وب‌هوک CI. پیش از رسیدن نتیجهٔ ابزار به مدل، مقدار هر فیلدی که نامش شبیه کلید خصوصی، گذرواژه، secret، توکن، کلید API یا credential باشد در هر عمقی با `"[REDACTED]"` جایگزین می‌شود (کلید می‌ماند)، و هر رشته‌ای که کلید خصوصی PEM داشته باشد، حتی base64 شده، هم همین‌طور. گواهی‌های عمومی (`BEGIN CERTIFICATE`) دیده می‌شوند. پیام‌های خطا هم به همین شکل پاک‌سازی می‌شوند.
+
+`PARSPACK_SHOW_SECRETS=true` این کار را خاموش می‌کند (با یک هشدار در stderr هنگام شروع). فقط برای نشستی به کار ببرید که مدل باید رازی را به شما بدهد.
+
 ## حساس، اما محدودنشده
 
-بعضی از عملیات خواندنی اطلاعات محرمانه برمی‌گردانند: `domain_send_domain_epp_code` (کد انتقال دامنه)، `hosting_generate_backup_download_link`، `paas_prepare_a_backup_download` (لینک دانلود و رمز آرشیو)، `hosting_get_word_press_admin_url`، `paas_get_environment_variables` و `paas_list_secrets`. این‌ها در حالت فقط‌خواندنی در دسترس‌اند، چون چیزی را تغییر نمی‌دهند. هر چیزی که مدل بخواند وارد گفت‌وگو می‌شود؛ پس وقتی متن گفت‌وگوها را با دیگران به اشتراک می‌گذارید، این را در نظر داشته باشید.
+پنهان‌سازی رازها را فقط از روی نام فیلد و محتوای PEM تشخیص می‌دهد. بعضی از عملیات خواندنی اطلاعات محرمانه را با نام‌های معمولی برمی‌گردانند که دیده می‌شوند: `domain_send_domain_epp_code` (کد انتقال دامنه)، `hosting_generate_backup_download_link`، `paas_prepare_a_backup_download` (لینک دانلود و رمز آرشیو)، `hosting_get_word_press_admin_url`، `paas_get_environment_variables` و `paas_list_secrets`. این‌ها در حالت فقط‌خواندنی در دسترس‌اند، چون چیزی را تغییر نمی‌دهند. هر چیزی که مدل بخواند وارد گفت‌وگو می‌شود؛ پس وقتی متن گفت‌وگوها را با دیگران به اشتراک می‌گذارید، این را در نظر داشته باشید.
 
 ## محدودیت‌های دسته‌بندی
 

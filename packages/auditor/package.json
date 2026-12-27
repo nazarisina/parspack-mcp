@@ -1,6 +1,6 @@
 {
   "name": "parspack-auditor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Unofficial read-only auditor for Parspack accounts: security, reliability, cost and hygiene checks across Cloud Server, CDN, SSL and Domains, with terminal, JSON, SARIF, JUnit, Markdown and bilingual (English/Persian) HTML reports.",
   "license": "MIT",
   "author": "parspack-mcp contributors",

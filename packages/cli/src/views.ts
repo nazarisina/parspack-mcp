@@ -13,9 +13,16 @@ export function thousands(value: unknown): unknown {
 
 const isNumeric = (v: unknown): boolean => (typeof v === "number" ? Number.isFinite(v) : typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v.trim()));
 
-const PRICE_KEY = /price|cost|amount|fee|total|register|renew|monthly|hourly|annual|yearly|setup/i;
-const NOT_PRICE_KEY = /(^|_)id$|memory|disk|vcpus?|cpus?|ram|storage|bandwidth|period|qty|quantity|count|days/i;
+/** Price fields, including every billing-cycle name the APIs use as a key (monthly, quarterly, semiannually, …). */
+const PRICE_KEY = /price|cost|amount|fee|total|register|renew|hourly|daily|weekly|monthly|quarterly|annual|biennial|triennial|yearly|setup/i;
+const NOT_PRICE_KEY = /(^|_)id$|memory|disk|vcpus?|cpus?|ram|storage|bandwidth|period|qty|quantity|count|days|backups?$/i;
 const CURRENCY_KEY = /^(currency|currency_code|currency_unit|unit)$/i;
+
+/** The unit shown after a price: Toman in any spelling the APIs use becomes "T"; other units unchanged. */
+export function currencyUnit(raw: string): string {
+  const unit = raw.trim();
+  return /^(t|toman|tomans|irt|تومان)$/i.test(unit) ? "T" : unit;
+}
 
 /** A price-like field: price / cost / …; "transfer" only next to register / renew (TLD tables; on sizes it is bandwidth). */
 function isPriceKey(key: string, siblings: string[]): boolean {
@@ -35,7 +42,7 @@ export function formatQuoteDetails(details: unknown): Record<string, unknown> {
   const walk = (value: Row, prefix: string, inherited?: string): void => {
     const keys = Object.keys(value);
     const ownCurrency = keys.find((k) => CURRENCY_KEY.test(k) && typeof value[k] === "string" && value[k].trim() !== "");
-    const currency = ownCurrency ? String(value[ownCurrency]).trim() : inherited;
+    const currency = ownCurrency ? currencyUnit(String(value[ownCurrency])) : inherited;
     for (const key of keys) {
       if (key === ownCurrency) continue;
       const v = value[key];
@@ -166,6 +173,43 @@ export const LB_COLUMNS: Column[] = [
   { header: "METHOD", get: "method" },
   { header: "ENABLED", get: "enabled" },
   { header: "SERVERS", get: (l: Row) => (Array.isArray(l.servers) ? l.servers.map((s: Row) => s.ip ?? s.name) : l.servers_count) },
+];
+
+const isRow = (v: unknown): v is Row => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * One CDN edge certificate (cdn_index_ssl_certificate) as a readable summary:
+ * type, status, expiry, active, domains. The certificate itself (base64 PEM
+ * under ssl.<type>.credentials) is never part of it.
+ */
+export function certificateSummary(cert: unknown): Row {
+  if (!isRow(cert)) return { domains: cert };
+  const ssl: Row = isRow(cert.ssl) ? cert.ssl : {};
+  const type = typeof cert.ssl_type === "string" && cert.ssl_type ? cert.ssl_type : Object.keys(ssl).find((k) => isRow(ssl[k]));
+  const detail: Row = type && isRow(ssl[type]) ? ssl[type] : {};
+  const pick = (...keys: string[]): unknown => {
+    for (const k of keys) {
+      if (detail[k] !== undefined && detail[k] !== null) return detail[k];
+      if (cert[k] !== undefined && cert[k] !== null) return cert[k];
+    }
+    return undefined;
+  };
+  const domains = pick("domains", "san", "sans", "alt_names");
+  return {
+    domains: Array.isArray(domains) && domains.length > 0 ? domains : (cert.domain ?? domains),
+    type,
+    status: cert.status,
+    expires: pick("expiration_time", "expires_at", "expire_at", "expire_date", "valid_to", "not_after"),
+    active: pick("active", "enabled", "is_active"),
+  };
+}
+
+export const CDN_CERT_COLUMNS: Column[] = [
+  { header: "DOMAINS", get: "domains" },
+  { header: "TYPE", get: "type" },
+  { header: "STATUS", get: "status" },
+  { header: "EXPIRES", get: "expires" },
+  { header: "ACTIVE", get: "active" },
 ];
 
 export const SSL_ORDER_COLUMNS: Column[] = [

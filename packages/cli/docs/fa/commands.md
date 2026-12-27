@@ -26,6 +26,7 @@
 | `--timeout <seconds>` | HTTP timeout per request |
 | `--token <token>` | API token (visible in shell history; prefer `parspack login`) |
 | `--debug` | log requests to stderr (tokens redacted) |
+| `--show-secrets` | print secrets from API responses (private keys, passwords) instead of [REDACTED] |
 | `--no-color` | disable colors |
 
 </div>
@@ -1136,7 +1137,7 @@ parspack cdn ddos set example.com recaptcha --trust-time 7200 --ban-time 900
 
 <div dir="ltr">
 
-Show certificates, minimum TLS version and HSTS
+Show certificates (type, status, expiry, active, domains), minimum TLS version and HSTS
 
 ```text
 parspack cdn ssl show <zone>
@@ -1146,6 +1147,7 @@ parspack cdn ssl show <zone>
 
 ```sh
 parspack cdn ssl show example.com
+parspack cdn ssl show example.com -o json
 ```
 
 </div>

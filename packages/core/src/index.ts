@@ -6,6 +6,7 @@
  */
 export * from "./catalog.js";
 export * from "./classify.js";
+export * from "./color.js";
 export * from "./config.js";
 export * from "./curated.js";
 export * from "./deny.js";
@@ -15,4 +16,5 @@ export * from "./log.js";
 export * from "./operations.js";
 export * from "./resolve.js";
 export * from "./search.js";
+export * from "./secrets.js";
 export * from "./types.js";

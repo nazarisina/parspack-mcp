@@ -27,10 +27,17 @@ const cdnOrderQuote: QuoteFn = async (rt, args) => {
   const body = await rt.read("cdn_index_order_packages", {});
   const payload = unwrap(body);
   const plan = String(args.plan ?? "").toLowerCase();
-  const list = extractList(body)?.items;
+  const cycle = String(args.billing_cycle ?? "").toLowerCase();
+  // Live shape: data.{package_periods: [...], packages: [{plan, prices: {currency, monthly, quarterly, …}}]}.
+  const list = isObj(payload) && Array.isArray(payload.packages) ? payload.packages : extractList(body)?.items;
   if (Array.isArray(list) && plan) {
-    const match = list.find((p) => isObj(p) && Object.values(p).some((v) => String(v).toLowerCase() === plan));
-    if (match) return { source: "cdn_index_order_packages", details: { ...match, billing_cycle: args.billing_cycle } };
+    const match = list.find((p) => isObj(p) && Object.values(p).some((v) => String(v).toLowerCase() === plan)) as Record<string, any> | undefined;
+    if (match) {
+      // The price of the chosen billing cycle first, then the full price table.
+      const prices = isObj(match.prices) ? match.prices : undefined;
+      const selected = prices && cycle && prices[cycle] !== undefined ? { price: prices[cycle], ...(prices.currency !== undefined ? { currency: prices.currency } : {}) } : {};
+      return { source: "cdn_index_order_packages", details: { ...selected, ...match, billing_cycle: args.billing_cycle } };
+    }
   }
   if (isObj(payload) && plan && payload[plan] !== undefined) return { source: "cdn_index_order_packages", details: { plan, price: payload[plan], billing_cycle: args.billing_cycle } };
   return payload === undefined ? undefined : { source: "cdn_index_order_packages", details: payload };

@@ -59,6 +59,8 @@ Values of secret-looking fields in the previewed body (`password`, `token`, `sec
 
 ## Tokens
 
+Secrets in API responses are redacted too, in every output format (`table`, `json`, `yaml`, `raw`) and in error messages: a field named like a private key, password, secret, token, API key or credential prints as `"[REDACTED]"` (the key stays), and so does any string holding a PEM private key, also base64-encoded. That covers the private key of a CDN edge certificate (`cdn ssl show` prints a summary in table mode: type, status, expiry, active, domains), the hosting account password (`hosting show`) and CMS passwords. Public certificates stay visible. `--show-secrets` (or `PARSPACK_SHOW_SECRETS=true`) prints them, with a warning on stderr.
+
 The token is never printed: output, error messages, dry runs and `--debug` logs are scrubbed. `whoami` and `profiles list` show it masked (`abcd…wxyz`). Prefer `parspack login` or `PARSPACK_API_TOKEN` over `--token`, which leaks into shell history.
 
 ## Exit codes

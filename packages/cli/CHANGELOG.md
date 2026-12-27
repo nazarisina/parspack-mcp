@@ -4,6 +4,21 @@ All notable changes to `parspack-cli` are documented here. The format follows [K
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-27
+
+### Security
+- Secrets returned by the API were printed in clear text: `cdn ssl show` dumped the private key of every edge certificate (base64-encoded PEM), `hosting show` printed the hosting account password, and `call` printed CMS passwords, VM root passwords and webhook secrets. Every API response is now redacted in every output format (`table`, `json`, `yaml`, `raw`) and in error messages: values of fields named like a private key, password, secret, token, API key or credential print as `"[REDACTED]"` (the key stays), at any depth, and so does any string containing a PEM private key, also base64-encoded. Public certificates stay visible.
+- `--show-secrets` (or `PARSPACK_SHOW_SECRETS=true`) prints them, with a warning on stderr. Default: redacted.
+
+### Changed
+- `cdn ssl show` in table mode prints one summary row per certificate (domains, type, status, expiry, active) followed by the minimum TLS version and HSTS, instead of the raw certificate objects. `-o json|yaml|raw` keep the full (redacted) objects.
+- Price quotes format every price consistently: billing-cycle prices such as `quarterly`, `semiannually` and `biennially` were printed without separators (for example the CDN plan prices from `cdn_index_order_packages`). Toman (`T`, `Toman`, `IRT`) is shown as `T`, e.g. `prices.quarterly  4,050,000 T`. The `cdn zone create` quote shows only the ordered plan, with the price of the chosen billing cycle first.
+- `cdn zone create` and `hosting_create_host_order` wait up to 120 s by default (was 30 s); `--timeout` / `PARSPACK_TIMEOUT_MS` still apply when set.
+- New error hints from the shared core: hosting orders under 150,000 T that need a quarterly or longer cycle (a 403 that is a validation rule, now exit code 1 instead of 4), PaaS "Project Not Found." (464), the `cdn_order` apex-record rule (422) and CDN "Operation failed!" (400). A timed-out write says "the request may have been applied; check before retrying".
+
+### Fixed
+- `login`, `whoami` and `profiles` printed `config_file` as an MSYS path (`\c\Users\…\parspack\config.json`) when run from Git Bash on Windows, where `HOME` (and variables set in the shell) are `/c/Users/…`. Such paths (`/c/…`, `/cygdrive/c/…`, `/mnt/c/…`) are now turned into normal Windows paths (`C:\Users\…`).
+
 ## [0.1.1] - 2026-12-27
 
 ### Added
@@ -46,5 +61,6 @@ First release.
 - Standalone binaries built with Bun for linux-x64, linux-arm64, darwin-x64, darwin-arm64 and windows-x64, attached to `cli-v*` releases with `SHA256SUMS`.
 - Documentation in English and Persian, with a command reference generated from the CLI.
 
+[0.1.2]: https://github.com/nazarisina/parspack-mcp/releases/tag/cli-v0.1.2
 [0.1.1]: https://github.com/nazarisina/parspack-mcp/releases/tag/cli-v0.1.1
 [0.1.0]: https://github.com/nazarisina/parspack-mcp/releases/tag/cli-v0.1.0

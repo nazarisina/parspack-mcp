@@ -17,6 +17,12 @@ export interface Config {
   /** `auto` mode: full mode when at most this many tools would be registered, compact otherwise. */
   autoMaxTools: number;
   timeoutMs: number;
+  /**
+   * True when PARSPACK_TIMEOUT_MS was set: timeoutMs then applies to every
+   * operation, also to the slow orders that otherwise get a longer default
+   * (OPERATION_TIMEOUT_MS).
+   */
+  timeoutExplicit?: boolean;
   lang: string;
   maxResponseChars: number;
   /**
@@ -27,6 +33,12 @@ export interface Config {
   maxResponseBytes?: number;
   dryRun: DryRunMode;
   debug: boolean;
+  /**
+   * PARSPACK_SHOW_SECRETS: return secrets found in API responses (private
+   * keys, passwords) instead of "[REDACTED]". Off by default; optional for
+   * configs built by hand (treated as off).
+   */
+  showSecrets?: boolean;
   /** Retries for idempotent requests on 429/502/503/504. */
   maxRetries: number;
   /** Base delay of the exponential backoff, in milliseconds. */
@@ -42,7 +54,7 @@ export interface Config {
    * are blocked whatever the other settings say.
    */
   denyOperations: string[];
-  /** User-Agent sent with every request, e.g. "parspack-mcp/0.1.3". */
+  /** User-Agent sent with every request, e.g. "parspack-mcp/0.1.4". */
   userAgent: string;
   /** Environment used to resolve tokens and base URLs at call time. */
   env: Env;
@@ -161,11 +173,13 @@ export function loadConfig(env: Env = process.env, options: LoadConfigOptions = 
     toolMode: choice(env, "PARSPACK_TOOL_MODE", ["full", "compact", "auto"] as const, "auto"),
     autoMaxTools: integer(env, "PARSPACK_AUTO_MAX_TOOLS", DEFAULT_AUTO_MAX_TOOLS, 0),
     timeoutMs: positiveInt(env, "PARSPACK_TIMEOUT_MS", DEFAULT_TIMEOUT_MS),
+    timeoutExplicit: Boolean(env.PARSPACK_TIMEOUT_MS?.trim()),
     lang: env.PARSPACK_LANG?.trim() || "en",
     maxResponseChars: positiveInt(env, "PARSPACK_MAX_RESPONSE_CHARS", DEFAULT_MAX_RESPONSE_CHARS),
     maxResponseBytes: positiveInt(env, "PARSPACK_MAX_RESPONSE_BYTES", DEFAULT_MAX_RESPONSE_BYTES),
     dryRun: dryRun(env),
     debug: flag(env, "PARSPACK_DEBUG"),
+    showSecrets: flag(env, "PARSPACK_SHOW_SECRETS"),
     maxRetries: integer(env, "PARSPACK_MAX_RETRIES", DEFAULT_MAX_RETRIES, 0, 10),
     retryBaseMs: integer(env, "PARSPACK_RETRY_BASE_MS", DEFAULT_RETRY_BASE_MS, 0, 60_000),
     retryMaxDelayMs: integer(env, "PARSPACK_RETRY_MAX_DELAY_MS", DEFAULT_RETRY_MAX_DELAY_MS, 0, 600_000),
@@ -183,7 +197,7 @@ export function loadConfig(env: Env = process.env, options: LoadConfigOptions = 
 export function secretsFromEnv(env: Env): string[] {
   const out: string[] = [];
   for (const [key, value] of Object.entries(env)) {
-    if (!key.startsWith("PARSPACK_") || !value) continue;
+    if (!key.startsWith("PARSPACK_") || !value || key === "PARSPACK_SHOW_SECRETS") continue;
     if (!/(TOKEN|API_KEY|SECRET|PASSWORD)/.test(key)) continue;
     const v = value.trim().replace(/^Bearer\s+/i, "");
     if (v.length >= 4) out.push(v);

@@ -75,6 +75,7 @@ export const ENV_VARS = [
   "PARSPACK_DEBUG",
   "PARSPACK_BASE_URL_<PRODUCT>",
   "NO_COLOR",
+  "FORCE_COLOR",
 ];
 
 function nearest(flag: string): string | undefined {

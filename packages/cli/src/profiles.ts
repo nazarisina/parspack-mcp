@@ -9,7 +9,7 @@
  * Token order: --token flag, PARSPACK_API_TOKEN, the active profile.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, win32 } from "node:path";
 import { usageError } from "./errors.js";
 import type { Io } from "./io.js";
 
@@ -27,11 +27,24 @@ export interface StoredConfig {
 
 export const DEFAULT_PROFILE = "default";
 
+/**
+ * On Windows, an MSYS / Git Bash / Cygwin path ("/c/Users/x", "\c\Users\x",
+ * "/cygdrive/c/Users/x", "/mnt/c/Users/x") as a normal Windows path
+ * ("C:\Users\x"). Git Bash passes HOME and variables set in the shell in that
+ * form, and path.join would turn them into "\c\Users\x". Other paths unchanged.
+ */
+export function windowsPath(path: string, platform: string): string {
+  if (platform !== "win32") return path;
+  const m = /^[\\/](?:(?:cygdrive|mnt)[\\/])?([a-zA-Z])(?:[\\/](.*))?$/s.exec(path);
+  if (!m) return path;
+  return win32.normalize(`${m[1]!.toUpperCase()}:\\${m[2] ?? ""}`);
+}
+
 export function configDir(io: Pick<Io, "env" | "platform" | "homedir">): string {
   const override = io.env.PARSPACK_CONFIG_DIR?.trim();
-  if (override) return override;
+  if (override) return windowsPath(override, io.platform);
   if (io.platform === "win32") {
-    const appData = io.env.APPDATA?.trim() || join(io.homedir, "AppData", "Roaming");
+    const appData = windowsPath(io.env.APPDATA?.trim() || join(windowsPath(io.homedir, io.platform), "AppData", "Roaming"), io.platform);
     return join(appData, "parspack");
   }
   const xdg = io.env.XDG_CONFIG_HOME?.trim();

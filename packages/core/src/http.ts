@@ -1,5 +1,7 @@
 import { DEFAULT_MAX_RESPONSE_BYTES, type Config, type Env } from "./config.js";
 import { debug, redact, redactSecretFields } from "./log.js";
+import { OPERATION_TIMEOUT_MS } from "./classify.js";
+import { redactResponse } from "./secrets.js";
 import type { OperationDef, Product } from "./types.js";
 
 export { redact };
@@ -328,7 +330,10 @@ export function isRetryableNetworkError(op: OperationDef, error: unknown): boole
 /** An actionable hint for a request that got no HTTP response. */
 export function networkHint(op: OperationDef, error: unknown, timedOut: boolean): string {
   const base = `PARSPACK_BASE_URL_${envKey(op.product)}`;
-  const mayHaveRun = op.method === "GET" && op.readOnly ? "" : " The request may still have been applied: check the resource before repeating it.";
+  const mayHaveRun =
+    op.method === "GET" && op.readOnly
+      ? ""
+      : ` The request may have been applied; check before retrying${op.billable ? " (look for the new service or invoice in the Parspack panel so nothing is ordered twice)" : " (look the resource up first)"}.`;
   if (timedOut) {
     return `The API did not answer in time. Retry later, or raise PARSPACK_TIMEOUT_MS (CLI: --timeout).${mayHaveRun}`;
   }
@@ -376,9 +381,44 @@ function validationErrors(body: unknown): string[] {
   return lines.slice(0, 30);
 }
 
+/** The API's own error text: `message` (or `error`), or the body when it is a string. */
+function apiMessage(body: unknown): string {
+  if (typeof body === "string") return body;
+  if (!body || typeof body !== "object") return "";
+  const b = body as Record<string, unknown>;
+  return [b.message, b.error].filter((m): m is string => typeof m === "string").join(" ");
+}
+
+/** Hints for specific API messages, found against the live API; checked before the generic status hints. */
+function knownErrorHint(op: OperationDef, status: number, body: unknown): string | undefined {
+  const msg = apiMessage(body);
+  const all = `${msg} ${validationErrors(body).join(" ")}`;
+  // Hosting orders: a 403 that is a pricing rule, not a permission problem.
+  if (op.product === "hosting" && status === 403 && /at least quarterly|under 150,?000/i.test(all)) {
+    return "Orders under 150,000 T must use a quarterly or longer billing cycle; choose a bigger config or a longer period. This is a validation rule, not a token permission problem.";
+  }
+  // PaaS: non-standard 464 for a missing project (namespace).
+  if (op.product === "paas" && (status === 464 || /project not found/i.test(msg)) && status !== 401 && status !== 403) {
+    return "Create a PaaS project (namespace) first. The API needs the owner user_id; create it in the Parspack panel if you don't know it.";
+  }
+  if (op.product === "cdn" && status === 422 && /one apex A or CNAME record/i.test(all)) {
+    return 'The zone order needs exactly one apex record: include an A or CNAME record with host "@" in `records`, for example {"host": "@", "type": "A", "ttl": 120, "proxy": "direct", "records": [{"content": "203.0.113.10"}]}.';
+  }
+  if (op.product === "cdn" && status === 400 && /^\s*operation failed!?\s*$/i.test(msg)) {
+    return "Parspack returned no details; this may be a plan limit (rate limiting may need a paid plan) or an API bug.";
+  }
+  return undefined;
+}
+
 /** An actionable hint for common HTTP statuses. */
 export function statusHint(op: OperationDef, status: number, body: unknown, retryAfterMs?: number): string | undefined {
   const P = envKey(op.product);
+  const known = knownErrorHint(op, status, body);
+  if (known) {
+    // Keep the field-by-field list of a validation error under the specific hint.
+    const lines = status === 422 ? validationErrors(body) : [];
+    return lines.length > 0 ? `${known}\n${lines.join("\n")}` : known;
+  }
   switch (status) {
     case 301:
     case 302:
@@ -489,15 +529,21 @@ export function summarizeHtml(html: string): string {
   return `(HTML page, ${html.length} characters${parts.length > 0 ? `: ${parts.join("; ")}` : ""}; not a JSON API response)`;
 }
 
-/** Parse a response body and scrub secrets (also inside JSON strings, where they may arrive escaped). */
-function describeResponseBody(text: string, secrets: readonly string[]): unknown {
+/**
+ * Parse a response body and scrub the request's credentials (also inside JSON
+ * strings, where they may arrive escaped), then, unless `showSecrets`, the
+ * secrets the API itself returned (private keys, passwords; see secrets.ts).
+ */
+export function describeResponseBody(text: string, secrets: readonly string[], showSecrets = false): unknown {
   const scrubbed = redact(text, secrets);
   if (scrubbed.trim() === "") return null;
+  let data: unknown;
   try {
-    return redactDeep(JSON.parse(scrubbed), secrets);
+    data = redactDeep(JSON.parse(scrubbed), secrets);
   } catch {
-    return scrubbed;
+    data = scrubbed;
   }
+  return showSecrets ? data : redactResponse(data);
 }
 
 function dryRunRequest(request: BuiltRequest): DryRunRequest {
@@ -526,6 +572,15 @@ function loggedBody(body: string): string {
   } catch {
     return body;
   }
+}
+
+/**
+ * Timeout for one operation: PARSPACK_TIMEOUT_MS when set; otherwise the
+ * longer default of slow orders (OPERATION_TIMEOUT_MS), or the usual default.
+ */
+export function requestTimeoutMs(op: Pick<OperationDef, "name">, config: Pick<Config, "timeoutMs" | "timeoutExplicit">): number {
+  const long = OPERATION_TIMEOUT_MS[op.name];
+  return long !== undefined && !config.timeoutExplicit ? Math.max(config.timeoutMs, long) : config.timeoutMs;
 }
 
 /** True when the current dry-run setting simulates this operation instead of sending it. */
@@ -565,6 +620,7 @@ export async function callApi(
 
   const where = `${op.method} ${request.url.split("?")[0]}`;
   const maxBytes = config.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
+  const timeoutMs = requestTimeoutMs(op, config);
   for (let attempt = 0; ; attempt++) {
     const started = Date.now();
     let response: Response;
@@ -576,7 +632,7 @@ export async function callApi(
         // A fresh copy per attempt: nothing downstream can alter the shared request.
         headers: { ...request.headers },
         ...(request.body !== undefined ? { body: request.body } : {}),
-        signal: AbortSignal.timeout(config.timeoutMs),
+        signal: AbortSignal.timeout(timeoutMs),
         redirect: "manual", // never follow a redirect with the token attached
       });
       text = await readBody(response, maxBytes);
@@ -599,7 +655,7 @@ export async function callApi(
         continue;
       }
       const detail = timedOut
-        ? `timed out after ${config.timeoutMs} ms (PARSPACK_TIMEOUT_MS)`
+        ? `timed out after ${timeoutMs} ms (PARSPACK_TIMEOUT_MS)`
         : [err?.message, err?.cause?.code ?? err?.cause?.message].filter(Boolean).join(": ");
       const retried = attempt > 0 ? ` after ${attempt + 1} attempts` : "";
       const message = redact(`${op.name}: request failed: ${where}: ${detail}${retried}\nHint: ${networkHint(op, error, timedOut)}`, request.secrets);
@@ -619,7 +675,7 @@ export async function callApi(
       debug(config, `not retrying ${op.name}: Retry-After ${delay} ms exceeds PARSPACK_RETRY_MAX_DELAY_MS`);
     }
 
-    const data = describeResponseBody(text, request.secrets);
+    const data = describeResponseBody(text, request.secrets, config.showSecrets === true);
     if (response.ok) return { ok: true, status: response.status, data, attempts: attempt + 1 };
 
     const statusLine = `HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}`;

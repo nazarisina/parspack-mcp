@@ -83,9 +83,15 @@ Six GET endpoints have side effects, so they get no `readOnlyHint` and are hidde
 
 These are never retried automatically, and `parspack_list_all` refuses to run them.
 
+## Secrets in responses
+
+Some responses carry secrets: the private key of a CDN edge certificate (`cdn_index_ssl_certificate`, base64-encoded PEM), the hosting account password (`hosting_host_detail`), CMS admin and database passwords (`hosting_list_cms`, `hosting_get_cms_detail`), a VM root password (`server_reset_vm_password_using_otp`), a PaaS backup archive password and a CI webhook secret. Before a tool result reaches the model, every value whose field name looks like a private key, password, secret, token, API key or credential is replaced with `"[REDACTED]"` (the key stays), at any depth, and so is any string that contains a PEM private key, also when it is base64-encoded. Public certificates (`BEGIN CERTIFICATE`) stay visible. Error messages are redacted the same way.
+
+`PARSPACK_SHOW_SECRETS=true` turns this off (with a warning on stderr at startup). Use it only for a session in which the model must hand you a secret.
+
 ## Sensitive but not gated
 
-Some read operations return secrets: `domain_send_domain_epp_code` (the transfer code of a domain), `hosting_generate_backup_download_link`, `paas_prepare_a_backup_download` (download link and archive password), `hosting_get_word_press_admin_url`, `paas_get_environment_variables` and `paas_list_secrets`. They are available in read-only mode because they change nothing. Whatever the model reads ends up in the conversation, so keep that in mind when you share transcripts.
+Redaction recognises secrets by field name and PEM content only. Some read operations return secrets under ordinary names, which stay visible: `domain_send_domain_epp_code` (the transfer code of a domain), `hosting_generate_backup_download_link`, `paas_prepare_a_backup_download` (download link and archive password), `hosting_get_word_press_admin_url`, `paas_get_environment_variables` and `paas_list_secrets`. They are available in read-only mode because they change nothing. Whatever the model reads ends up in the conversation, so keep that in mind when you share transcripts.
 
 ## Limits of the classification
 

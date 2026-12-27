@@ -19,6 +19,7 @@ import {
   redactSecretFields,
   RequestError,
   ResolveError,
+  SHOW_SECRETS_WARNING,
   type Config,
   type CuratedContext,
   type CuratedOutcome,
@@ -48,6 +49,7 @@ export interface GlobalOptions {
   profile?: string;
   products?: string;
   debug?: boolean;
+  showSecrets?: boolean;
   color?: boolean;
   timeout?: string;
   token?: string;
@@ -163,6 +165,12 @@ export class Runtime {
     if (opts.token) {
       this.warn("--token is visible in your shell history and process list; prefer `parspack login` or PARSPACK_API_TOKEN.");
     }
+    if (this.showSecrets) this.warn(SHOW_SECRETS_WARNING.replace(/^Warning: /, ""));
+  }
+
+  /** --show-secrets or PARSPACK_SHOW_SECRETS: secrets in API responses are printed instead of [REDACTED]. */
+  get showSecrets(): boolean {
+    return Boolean(this.opts.showSecrets) || envFlag(this.io.env, "PARSPACK_SHOW_SECRETS");
   }
 
   // ------------------------------------------------------------------ state
@@ -209,6 +217,7 @@ export class Runtime {
       if (token) env.PARSPACK_API_TOKEN = token.token;
       if (this.opts.products) env.PARSPACK_PRODUCTS = this.opts.products;
       if (this.opts.debug) env.PARSPACK_DEBUG = "true";
+      env.PARSPACK_SHOW_SECRETS = this.showSecrets ? "true" : "false";
       env.PARSPACK_DRY_RUN = this.dryRun ? "true" : env.PARSPACK_DRY_RUN?.trim().toLowerCase() === "writes" ? "writes" : "false";
       if (this.opts.timeout !== undefined) {
         const seconds = Number(this.opts.timeout);
@@ -412,7 +421,8 @@ export class Runtime {
       return usageError(message, `See \`parspack describe ${op.name}\` for the parameters.`);
     }
     if (status === 401) return authError(message);
-    if (status === 403 && !/Not available on this zone's CDN plan/.test(message)) return authError(message);
+    // A 403 that core recognises as a plan limit or a validation rule is not an authentication problem.
+    if (status === 403 && !/Not available on this zone's CDN plan|is a validation rule, not a token permission problem/.test(message)) return authError(message);
     return apiError(message);
   }
 

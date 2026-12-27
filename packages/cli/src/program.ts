@@ -53,6 +53,7 @@ export function buildProgram(cli: CliContext): Command {
     .option("--timeout <seconds>", "HTTP timeout per request")
     .option("--token <token>", "API token (visible in shell history; prefer `parspack login`)")
     .option("--debug", "log requests to stderr (tokens redacted)")
+    .option("--show-secrets", "print secrets from API responses (private keys, passwords) instead of [REDACTED]")
     .option("--no-color", "disable colors");
   program.addHelpText(
     "after",

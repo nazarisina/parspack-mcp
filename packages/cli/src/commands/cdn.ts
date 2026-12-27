@@ -5,7 +5,7 @@ import { EXIT, usageError } from "../errors.js";
 import { renderKeyValue } from "../output.js";
 import { QUOTES } from "../quotes.js";
 import { Stop, unwrap, type Runtime } from "../runtime.js";
-import { DNS_COLUMNS, flattenDns, LB_COLUMNS, RULE_COLUMNS, ZONE_COLUMNS } from "../views.js";
+import { CDN_CERT_COLUMNS, certificateSummary, DNS_COLUMNS, flattenDns, LB_COLUMNS, RULE_COLUMNS, ZONE_COLUMNS } from "../views.js";
 import { action, bool, choiceOption, collect, group, int, parseValue, readJsonData, sub, type CliContext } from "./common.js";
 
 const isObj = (v: unknown): v is Record<string, any> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -296,16 +296,28 @@ export function registerCdn(cli: CliContext, program: Command): void {
 
   // ----------------------------------------------------------------- ssl
   const ssl = group(cli, cdn, "ssl", "Edge SSL/TLS: certificates, minimum TLS version, HSTS");
-  sub(cli, ssl, "show <zone>", "Show certificates, minimum TLS version and HSTS", ["parspack cdn ssl show example.com"]).action(
+  sub(cli, ssl, "show <zone>", "Show certificates (type, status, expiry, active, domains), minimum TLS version and HSTS", [
+    "parspack cdn ssl show example.com",
+    "parspack cdn ssl show example.com -o json",
+  ]).action(
     action(cli, async (rt, [input]) => {
       const z = await zoneOf(rt, input);
-      rt.print(
-        await readMany(rt, [
-          ["certificates", "cdn_index_ssl_certificate", { zone_uuid: z.id }],
-          ["min_tls_version", "cdn_index_min_tls_version", { zone_uuid: z.id }],
-          ["hsts", "cdn_index_hsts", { zone_uuid: z.id }],
-        ]),
-      );
+      const data = await readMany(rt, [
+        ["certificates", "cdn_index_ssl_certificate", { zone_uuid: z.id }],
+        ["min_tls_version", "cdn_index_min_tls_version", { zone_uuid: z.id }],
+        ["hsts", "cdn_index_hsts", { zone_uuid: z.id }],
+      ]);
+      if (rt.format !== "table" || rt.opts.query) {
+        // json / yaml / raw: the full objects (private keys already redacted unless --show-secrets).
+        rt.print(data);
+        return;
+      }
+      // Table: a summary per certificate, never the certificate blobs.
+      const certs = Array.isArray(data.certificates) ? data.certificates : data.certificates ? [data.certificates] : [];
+      rt.io.stdout.write(`${rt.colors.bold("Certificates")}\n`);
+      rt.print(certs.map(certificateSummary), { columns: CDN_CERT_COLUMNS, emptyText: "No edge certificates." });
+      rt.io.stdout.write("\n");
+      rt.print({ min_tls_version: data.min_tls_version, hsts: data.hsts });
     }),
   );
   sub(cli, ssl, "set-min-tls <zone> <version>", "Set the minimum TLS version (1.0, 1.1, 1.2 or 1.3)", ["parspack cdn ssl set-min-tls example.com 1.2"]).action(

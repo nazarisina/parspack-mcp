@@ -150,7 +150,7 @@ parspack-audit --threshold certExpiryDays.high=21 --threshold stoppedVmDays=14 -
 | `--sarif-anchor` | `<path>` | مسیر فایل پیکربندی، وگرنه `.parspack-audit.yml` | SARIF: فایلی که نتایج به آن پیوست می‌شوند |
 | `--quiet` | | | ترمینال: فقط نمره، شمارش‌ها و دلیل خروج |
 | `--verbose` | | | ترمینال و Markdown: دلیل اهمیت و شاهد کامل |
-| `--no-color` | | | بدون رنگ ANSI (همچنین با `NO_COLOR`، `TERM=dumb` یا وقتی stdout ترمینال نیست) |
+| `--no-color` | | | بدون رنگ ANSI (همچنین با `NO_COLOR`، `TERM=dumb` یا وقتی stdout ترمینال نیست، مگر با `FORCE_COLOR`) |
 | **دروازه‌ها** | | | |
 | `--fail-on` | `<level>` | `none` | کد خروج ۱۰ وقتی یافتهٔ بازی هم‌سطح یا بالاتر از این باشد |
 | `--min-score` | `<0-100>` | هیچ | کد خروج ۱۱ وقتی امتیاز کلی کمتر (یا null) باشد |
@@ -193,7 +193,10 @@ parspack-audit --threshold certExpiryDays.high=21 --threshold stoppedVmDays=14 -
 | `PARSPACK_MAX_RETRIES` | | تعداد تلاش دوباره برای 429، 502، 503 و 504 (پیش‌فرض ۳) |
 | `PARSPACK_DEBUG` | `--debug` | |
 | `PARSPACK_BASE_URL_<PRODUCT>` | | تغییر نشانی پایهٔ یک API، مثلاً `PARSPACK_BASE_URL_CDN` (برای آزمون با سرور ساختگی). فقط نشانی `http(s)`؛ نگهبان ایمنی درخواست‌ها را به همین نشانی‌ها محدود می‌کند |
-| `NO_COLOR` | `--no-color` | هر مقداری رنگ را خاموش می‌کند |
+| `NO_COLOR` | `--no-color` | هر مقداری رنگ را خاموش می‌کند و بر `FORCE_COLOR` مقدم است |
+| `FORCE_COLOR` | | رنگ را حتی وقتی stdout ترمینال نیست روشن می‌کند (مثلاً `FORCE_COLOR=1` در لاگ‌های CI)؛ `0` یا `false` آن را خاموش می‌کند. همان قواعد parspack-cli |
+
+`PARSPACK_SHOW_SECRETS` نادیده گرفته می‌شود: رازهای پاسخ‌های API (کلید خصوصی، گذرواژه) همیشه پیش از رسیدن به موجودی یا گزارش پنهان می‌شوند.
 
 ترتیب توکن: `PARSPACK_<PRODUCT>_TOKEN`، بعد `PARSPACK_API_TOKEN`، بعد پروفایلی که با `--profile`، `PARSPACK_PROFILE`، پروفایل فعال یا `default` انتخاب شده و از `config.json` در پوشهٔ پیکربندی parspack-cli خوانده می‌شود. گزینهٔ `--token` عمداً وجود ندارد.
 

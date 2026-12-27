@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-27
+
+### Security
+- Tool results returned secrets from the API to the model in clear text: the private key of every CDN edge certificate (`cdn_index_ssl_certificate`, base64-encoded PEM), the hosting account password (`hosting_host_detail`), CMS admin and database passwords (`hosting_list_cms`, `hosting_get_cms_detail`), a VM root password (`server_reset_vm_password_using_otp`), a PaaS backup archive password (`paas_prepare_a_backup_download`) and a CI webhook secret (`paas_generate_the_ci_cd_webhook`). Every API response is now redacted before it reaches a tool result or an error message: values of fields named like a private key, password, secret, token, API key or credential become `"[REDACTED]"` (the key stays), at any depth and in arrays, and so does any string containing a PEM private key, also when it is base64-encoded. Public certificates (`BEGIN CERTIFICATE`) stay visible. The curated tools get the same treatment.
+- `PARSPACK_SHOW_SECRETS=true` turns redaction off; the server then logs a warning to stderr at startup. Default: redacted.
+
+### Added
+- Error hints for failures seen against the live API: hosting orders rejected with HTTP 403 "at least Quarterly" / "under 150000" (a pricing rule: orders under 150,000 T need a quarterly or longer billing cycle; not a token problem); PaaS HTTP 464 "Project Not Found." (create the project / namespace first); `cdn_order` HTTP 422 "There must be one apex A or CNAME record" (include an `@` A or CNAME record in `records`); CDN HTTP 400 "Operation failed!" (no details from Parspack: a plan limit such as rate limiting on the free plan, or an API bug).
+- `cdn_order`: the `records` argument now documents that exactly one apex (`@`) A or CNAME record is required.
+
+### Changed
+- `cdn_order` and `hosting_create_host_order` wait up to 120 s by default (was 30 s) because orders often take longer; `PARSPACK_TIMEOUT_MS`, when set, still applies to every operation.
+- The hint after a timeout or connection error of a write now reads "The request may have been applied; check before retrying", and for billable operations points to the Parspack panel so nothing is ordered twice.
+
 ## [0.1.3] - 2026-12-27
 
 ### Added
@@ -58,6 +72,7 @@ First release.
 - Multi-stage Dockerfile running as a non-root user.
 - Documentation in English and Persian, and an auto-generated tools reference (`npm run docs`).
 
+[0.1.4]: https://github.com/nazarisina/parspack-mcp/releases/tag/mcp-v0.1.4
 [0.1.3]: https://github.com/nazarisina/parspack-mcp/releases/tag/mcp-v0.1.3
 [0.1.2]: https://github.com/nazarisina/parspack-mcp/releases/tag/mcp-v0.1.2
 [0.1.1]: https://github.com/nazarisina/parspack-mcp/releases/tag/v0.1.1

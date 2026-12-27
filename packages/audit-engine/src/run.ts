@@ -64,6 +64,8 @@ export function auditCoreEnv(env: Env, options: Pick<ResolvedOptions, "products"
     PARSPACK_PRODUCTS: options.products.join(","),
     PARSPACK_DENY_OPERATIONS: [...userDeny, ...NEVER_CALL].join(","),
     PARSPACK_TIMEOUT_MS: String(options.limits.timeoutMs),
+    // Reports and inventories are shared and archived: secrets in API responses are always redacted.
+    PARSPACK_SHOW_SECRETS: "false",
   };
 }
 
