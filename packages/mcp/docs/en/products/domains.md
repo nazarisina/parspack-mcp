@@ -70,4 +70,4 @@ Registrant contacts for non-`.ir` domains: `domain_get_contacts`, `domain_create
 - `domain_list_domains` paginates with `page` and `perpage` (one word).
 - The order tools take a single `data` object; ask the assistant to check availability and pricing first so the request uses valid TLDs and periods.
 - `.ir` domains follow IRNIC rules: renew periods come from `domain_get_ir_domain_renew_periods` (with the domain and optionally your NIC handle) and transfers use `domain_ir_transfer_domain`.
-- If every Domains call returns 403, check the token's IP allowlist before the permissions.
+- If every Domains call returns 401 or 403, check the token's IP allowlist before the permissions. A token with allowed IPs was seen answering **401** (not 403) from an IP outside the list: if your token has allowed IPs, add the IP this server calls from.

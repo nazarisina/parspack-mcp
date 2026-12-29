@@ -83,6 +83,30 @@ describe("tenant headers", () => {
     }
   });
 
+  it("treats the 'no token' words -, none, ندارم and نیست as absent (trimmed, any case)", () => {
+    const utf8AsLatin1 = (s: string) => Buffer.from(s, "utf8").toString("latin1");
+    for (const absent of ["-", " - ", "none", "NONE", " None ", "Bearer -", "ندارم", " نیست ", utf8AsLatin1("ندارم"), utf8AsLatin1("نیست")]) {
+      expect(normalizeTokenValue(absent, "x")).toBeUndefined();
+    }
+    for (const present of ["--", "none1", "-abc", "nonexistent_token"]) {
+      expect(normalizeTokenValue(present, "x")).toBe(present);
+    }
+    const t = parseTenantHeaders(
+      {
+        "x-parspack-token": "generic_token_1",
+        "x-parspack-token-server": "-",
+        "x-parspack-token-cdn": "None",
+        "x-parspack-token-ssl": utf8AsLatin1("ندارم"),
+        "x-parspack-token-domain": " - ",
+        "x-parspack-token-hosting": "",
+        "x-parspack-token-paas": "paas_token_1",
+      },
+      { authorizationIsToken: false },
+    );
+    expect(t.credentials).toEqual({ PARSPACK_API_TOKEN: "generic_token_1", PARSPACK_PAAS_TOKEN: "paas_token_1" });
+    expect(parseTenantHeaders({ authorization: "Bearer -" }, { authorizationIsToken: true }).credentials).toEqual({});
+  });
+
   it("rejects oversize and non-header-safe values with an error naming the header, not the value", () => {
     const long = "a".repeat(4097);
     expect(() => normalizeTokenValue(long, "x-parspack-token")).toThrow(TenantHeaderError);

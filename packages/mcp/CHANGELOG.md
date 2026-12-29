@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
+### Fixed
+- **Multi-tenant mode: "no token" words count as absent.** LibreChat v0.8.9 has no optional `customUserVars`: every declared field must hold a non-empty value (saving `""` counts as missing), or the server is not initialised (`failureReason: missing_custom_user_vars`). Users can now type `-`, `none`, `ندارم` or `نیست` (trimmed, case-insensitive) in the token fields they do not use; like empty values and unresolved templates, these count as no token for that header. A Persian word sent as raw UTF-8 bytes (which Node decodes as Latin-1) is recognised too. `-` is the recommended value, since some HTTP clients refuse non-Latin characters in headers. See `docs/en/multi-tenant.md`.
+- **The HTTP 401 hint names the token's IP allowlist.** A Parspack token with allowed IPs answers 401 (not 403) from any other IP; the hint now says "if your token has allowed IPs, add this assistant's IP", and the 403 hint no longer blames the allowlist.
+
 ## [0.2.0] - 2026-12-29
 
 ### Changed (default): risky calls need confirmation
