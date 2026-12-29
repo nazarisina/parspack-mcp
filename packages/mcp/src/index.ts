@@ -1,19 +1,32 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { ConfigError, loadConfig, loadOperations, matchingNames, type Config, type Env } from "@parspack/core";
+import { assertMultiTenantConfig, ConfigError, loadConfig, loadOperations, matchingNames, type Config, type Env } from "@parspack/core";
 import { startHttpServer } from "./http-server.js";
 import { createServer } from "./server.js";
+import { createSharedDeps } from "./tools.js";
 import { USER_AGENT, VERSION } from "./version.js";
 
 const HELP = `parspack-mcp ${VERSION} - unofficial MCP server for the Parspack public APIs.
 
-Usage: parspack-mcp [--stdio | --http [--port N] [--host H]] [--help] [--version]
+Usage: parspack-mcp [--stdio | --http [--port N] [--host H] [--multi-tenant]] [--catalog] [--help] [--version]
 
 Transport:
   --stdio                       stdio transport (default)
   --http                        Streamable HTTP transport on http://HOST:PORT/mcp
   --port N                      HTTP port (default 3000; 0 = any free port)
   --host H                      HTTP bind address (default 127.0.0.1)
+  --multi-tenant                HTTP only: every request carries its own Parspack tokens in
+                                headers (X-Parspack-Token, X-Parspack-Token-<Product>);
+                                no token may be set on the server (docs/en/multi-tenant.md)
+
+Other:
+  --catalog                     print the operation catalog as JSON and exit
+
+Confirmation (prepare -> confirm, docs/en/confirmation.md):
+  PARSPACK_CONFIRM_MODE         risky (default) | writes | off. Risky calls return a preview and a
+                                token; only parspack_confirm executes them. off = 0.1.x behaviour
+  PARSPACK_CONFIRM_TTL_SECONDS  token lifetime (default 300)
+  PARSPACK_CONFIRM_MIN_AGE_MS   earliest confirmation after the preview (default 3000)
 
 Environment (see docs/en/configuration.md for all of them):
   PARSPACK_API_TOKEN            API token (needed when a tool is called)
@@ -32,10 +45,12 @@ Environment (see docs/en/configuration.md for all of them):
   PARSPACK_LANG                 Accept-Language (default en)
   PARSPACK_TRANSPORT            stdio (default) | http
   PARSPACK_HTTP_HOST / _PORT    HTTP bind address / port
-  PARSPACK_HTTP_AUTH_TOKEN      require "Authorization: Bearer <token>" on HTTP requests`;
+  PARSPACK_HTTP_AUTH_TOKEN      require "Authorization: Bearer <token>" on HTTP requests
+  PARSPACK_MULTI_TENANT         true = same as --multi-tenant
+  PARSPACK_HTTP_ALLOW_OPEN      multi-tenant: allow a non-loopback bind without PARSPACK_HTTP_AUTH_TOKEN`;
 
 /** CLI flags become their environment-variable equivalents (flags win). */
-function parseArgs(argv: string[]): { env: Env; action?: "help" | "version" } {
+function parseArgs(argv: string[]): { env: Env; action?: "help" | "version" | "catalog" } {
   const env: Env = {};
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -52,6 +67,11 @@ function parseArgs(argv: string[]): { env: Env; action?: "help" | "version" } {
       case "--version":
       case "-v":
         return { env, action: "version" };
+      case "--catalog":
+        return { env, action: "catalog" };
+      case "--multi-tenant":
+        env.PARSPACK_MULTI_TENANT = "true";
+        break;
       case "--http":
         env.PARSPACK_TRANSPORT = "http";
         break;
@@ -74,7 +94,24 @@ function parseArgs(argv: string[]): { env: Env; action?: "help" | "version" } {
 function describe(config: Config, tools: number, mode: string): string {
   return (
     `${tools} tools (mode=${mode}${config.toolMode === "auto" ? " via auto" : ""}, products=${config.products.join(",")}, ` +
-    `readOnly=${config.readOnly}, destructive=${config.allowDestructive}, billing=${config.allowBilling}, dryRun=${config.dryRun})`
+    `readOnly=${config.readOnly}, destructive=${config.allowDestructive}, billing=${config.allowBilling}, dryRun=${config.dryRun}, ` +
+    `confirm=${config.confirmMode ?? "off"}${config.multiTenant ? ", multiTenant=true" : ""})`
+  );
+}
+
+/** The catalog for tools that need routes (the evals' mock API): one line of JSON. */
+function catalog(): string {
+  return JSON.stringify(
+    loadOperations().map((o) => ({
+      name: o.name,
+      product: o.product,
+      method: o.method,
+      path: o.path,
+      server: o.server,
+      readOnly: o.readOnly,
+      destructive: o.destructive,
+      billable: o.billable,
+    })),
   );
 }
 
@@ -88,8 +125,14 @@ async function main(): Promise<void> {
     console.log(HELP);
     return;
   }
+  if (action === "catalog") {
+    process.stdout.write(`${catalog()}\n`);
+    return;
+  }
 
-  const config = loadConfig({ ...process.env, ...flags }, { userAgent: USER_AGENT });
+  const env = { ...process.env, ...flags };
+  const config = loadConfig(env, { userAgent: USER_AGENT });
+  assertMultiTenantConfig(config, env);
   const operations = loadOperations();
   const names = operations.map((o) => o.name);
   for (const pattern of config.denyOperations) {
@@ -102,12 +145,18 @@ async function main(): Promise<void> {
   }
 
   if (config.transport === "http") {
-    // Stateless HTTP: one MCP server instance per request.
-    const handle = await startHttpServer(config, () => createServer(config, { operations }).server);
-    const { toolset } = createServer(config, { operations });
+    // Stateless HTTP: one MCP server instance per request; the confirmation store and the limiter are per process.
+    const shared = createSharedDeps(config);
+    const handle = await startHttpServer(
+      config,
+      (ctx) => createServer(ctx.config, { operations, shared, tenantKey: ctx.tenantKey, bucket: ctx.bucket }).server,
+      { limiter: shared.limiter, secret: shared.confirmStore.secret },
+    );
+    const { toolset } = createServer(config, { operations, shared });
     const summary = describe(config, toolset.tools.length, toolset.mode);
     // stdout stays clean in every mode; diagnostics go to stderr.
-    console.error(`parspack-mcp ${VERSION}: listening on ${handle.url} (auth ${config.httpAuthToken ? "required" : "off"}); ${summary}`);
+    const auth = config.httpAuthToken ? "required" : config.multiTenant ? "open (tenant tokens only)" : "off";
+    console.error(`parspack-mcp ${VERSION}: listening on ${handle.url} (auth ${auth}); ${summary}`);
     const shutdown = (): void => {
       handle.close().finally(() => process.exit(0));
     };

@@ -117,6 +117,87 @@ export const OPERATION_TIMEOUT_MS: Readonly<Record<string, number>> = {
   hosting_create_host_order: 120_000,
 };
 
+/**
+ * Operations that are neither billable nor destructive but need the
+ * prepare → confirm step anyway (PARSPACK_CONFIRM_MODE=risky): ordinary
+ * updates that can take a site down.
+ */
+export const CONFIRM_INCLUDE: readonly string[] = [
+  "domain_update_name_servers", // wrong name servers take the domain's DNS offline
+  "paas_update_environment_variables", // replaces the whole set
+];
+
+/**
+ * Live-API quirks that matter at the moment of an action. Returned in the
+ * preview (`impact.notes`) and again in the confirmation result.
+ */
+export const OPERATION_NOTES: Readonly<Record<string, readonly string[]>> = {
+  cdn_order: [
+    "Needs exactly one apex @ A or CNAME record in records.",
+    "Can take more than 30 s and still be applied: on a timeout, read the zone list before retrying.",
+    "A domain is unique across all Parspack accounts.",
+  ],
+  hosting_create_host_order: [
+    "Returns an invoice; the API cannot pay it. The user pays in the panel; the host becomes active a few minutes after payment.",
+    "Orders under 150,000 T must be quarterly or longer (the API answers 403).",
+    "bandWidth is required.",
+  ],
+  server_create_a_new_vm: [
+    "The VM reboots once 2 to 3 minutes after creation and joins its VPC only then.",
+    "The cloud firewall does not filter VPC traffic.",
+  ],
+  domain_update_name_servers: ["Wrong name servers take the domain's DNS offline until corrected."],
+  paas_update_environment_variables: ["Replaces the whole set: send every variable that should remain."],
+};
+
+/**
+ * Billable operation -> the side-effect-free, non-billable operation that
+ * prices it (see quotes.ts for how the arguments and the answer are mapped).
+ */
+export const QUOTE_SOURCES: Readonly<Record<string, string>> = {
+  server_create_a_new_vm: "server_list_all_vm_sizes",
+  server_initiate_a_vm_action: "server_list_all_vm_sizes", // type=resize only
+  hosting_create_host_order: "hosting_get_host_order_price",
+  hosting_start_new_file_scan: "hosting_get_file_scan_price",
+  hosting_daily_backup_order: "hosting_daily_backup_order_cost",
+  hosting_modify_host: "hosting_modify_host_cost",
+  domain_register_domain: "domain_show_tld_pricing",
+  domain_bulk_register_domain: "domain_show_tld_pricing",
+  domain_renew_domain: "domain_show_tld_pricing",
+  domain_transfer_domain: "domain_show_tld_pricing",
+  domain_ir_transfer_domain: "domain_show_tld_pricing",
+};
+
+/**
+ * Billable operations without an automatic quote, each with the reason and
+ * the read operations that show the price. Every billable operation must be
+ * in QUOTE_SOURCES or here (a test enforces it), so a new billable endpoint
+ * cannot arrive without a decision.
+ */
+export const UNQUOTED: Readonly<Record<string, { reason: string; suggested: readonly string[] }>> = {
+  server_create_new_reserved_ip: { reason: "no price endpoint for reserved IPs", suggested: [] },
+  cdn_order: { reason: "the CDN plan prices are not exposed by the API", suggested: [] },
+  ssl_create_a_new_ssl_order: { reason: "the product list carries the prices, but not per order", suggested: ["ssl_get_available_ssl_products"] },
+  domain_renew_domain_invoice: { reason: "takes a domain id, the TLD price needs the domain name", suggested: ["domain_show_tld_pricing", "domain_list_domains"] },
+  domain_retry_transfer_domain: { reason: "re-runs an existing order; the price is on its invoice", suggested: ["domain_show_tld_pricing"] },
+  domain_retry_register_domain: { reason: "re-runs an existing order; the price is on its invoice", suggested: ["domain_show_tld_pricing"] },
+  hosting_add_addon_domain: { reason: "the price depends on the host's plan", suggested: ["hosting_show_addon_domain_pricing"] },
+  hosting_generate_host_invoices: { reason: "issues the invoices that are already due", suggested: ["hosting_retrieve_client_hosts"] },
+  hosting_convert_to_retailer_host_order: { reason: "no pricing pair in the API", suggested: ["hosting_show_retailer_pricing"] },
+  hosting_wordpress_support_order: { reason: "the price list is not per order", suggested: ["hosting_show_wordpress_support_pricing"] },
+  hosting_create_smtp_ip_order: { reason: "the price list is not per order", suggested: ["hosting_show_smtp_ip_pricing"] },
+  hosting_create_retailer_order: { reason: "the price list is not per order", suggested: ["hosting_show_retailer_pricing"] },
+  hosting_modify_retailer: { reason: "quote body differs from the order body", suggested: ["hosting_modify_retailer_cost"] },
+  hosting_create_retailer_host_order: { reason: "the price list is not per order", suggested: ["hosting_show_retailer_pricing"] },
+  hosting_modify_retailer_host: { reason: "no pricing pair in the API", suggested: ["hosting_show_retailer_pricing"] },
+  hosting_convert_retailer_host_to_host: { reason: "quote body differs from the order body", suggested: ["hosting_get_convert_retailer_host_to_host_order_price"] },
+  hosting_transfer_host_between_retailers: { reason: "no pricing pair in the API", suggested: ["hosting_show_retailer_pricing"] },
+  paas_change_replica_count: { reason: "cost plans are per cluster, not per change", suggested: ["paas_list_cost_plans_for_the_default_cluster"] },
+  paas_create_an_application: { reason: "the template cost needs the plan the user picks", suggested: ["paas_get_template_total_cost", "paas_list_cost_plans_for_the_default_cluster"] },
+  paas_change_resources_v2_supports_disks: { reason: "cost plans are per cluster, not per change", suggested: ["paas_list_cost_plans_for_the_default_cluster"] },
+  paas_charge_the_wallet: { reason: "the amount charged is the argument itself", suggested: [] },
+};
+
 export const ALL_OVERRIDE_NAMES: readonly string[] = [
   ...DESTRUCTIVE_INCLUDE,
   ...DESTRUCTIVE_EXCLUDE,
@@ -126,6 +207,12 @@ export const ALL_OVERRIDE_NAMES: readonly string[] = [
   ...Object.keys(ARG_GATES),
   ...Object.keys(PARAM_NOTES),
   ...Object.keys(OPERATION_TIMEOUT_MS),
+  ...CONFIRM_INCLUDE,
+  ...Object.keys(OPERATION_NOTES),
+  ...Object.keys(QUOTE_SOURCES),
+  ...Object.values(QUOTE_SOURCES),
+  ...Object.keys(UNQUOTED),
+  ...Object.values(UNQUOTED).flatMap((u) => u.suggested),
 ];
 
 export function isMutatingGet(op: ClassifyInput): boolean {

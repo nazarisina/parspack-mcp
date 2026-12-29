@@ -43,6 +43,20 @@ See [Safety](safety.md) for the full model.
 | `PARSPACK_DRY_RUN` | `false` | `true` (or `all`): send nothing; every call returns the request it would send (method, URL, headers with credentials redacted, JSON body). `writes`: side-effect-free GETs are sent for real, everything else is simulated, which lets curated tools such as `parspack_upsert_dns_record` plan a change from live data. The safety gates still apply in dry-run mode. |
 | `PARSPACK_DENY_OPERATIONS` | empty | Comma-separated operation names or globs (`*`, `?`), e.g. `server_destroy_*,cdn_order`. Matching operations are always blocked, before every other switch (also read-only ones, also inside curated tools). Patterns that match nothing are reported on stderr at startup. See [Deny list](safety.md#deny-list). |
 
+## Confirmation (prepare → confirm)
+
+New in 0.2.0. See [Confirmation](confirmation.md) for the full flow.
+
+| Variable | Default | Description |
+|---|---|---|
+| `PARSPACK_CONFIRM_MODE` | `risky` | `risky`: billable, destructive and a few disruptive calls (`domain_update_name_servers`, `paas_update_environment_variables`) return a preview and a `confirmation_token` and send nothing; only `parspack_confirm` executes them. `writes`: every call that is not read-only does. `off`: the 0.1.x behaviour (execute directly). Multi-tenant mode refuses `off`. |
+| `PARSPACK_CONFIRM_TTL_SECONDS` | `300` | Lifetime of a confirmation token, 30 to 900 seconds. |
+| `PARSPACK_CONFIRM_MIN_AGE_MS` | `3000` | Earliest confirmation after the preview, 0 to 30000 ms (`0` disables). Stops a model from previewing and confirming in one breath. |
+| `PARSPACK_CONFIRM_MAX_PENDING` | `20` | Live tokens per tenant; the oldest is dropped beyond it. |
+| `PARSPACK_CONFIRM_SECRET` | random per process | Key for tenant keys and credential fingerprints, 32+ bytes in hex (`openssl rand -hex 32`). Set it only when several replicas must agree. |
+
+**Changed default in 0.2.0:** `PARSPACK_CONFIRM_MODE=risky` applies in every transport. If you run with `PARSPACK_ALLOW_BILLING=true` or `PARSPACK_ALLOW_DESTRUCTIVE=true`, those calls now return a preview first. To keep the 0.1.x behaviour, set `PARSPACK_CONFIRM_MODE=off` (not allowed in multi-tenant mode).
+
 ## Tool mode
 
 See [Tool modes](tool-modes.md).
@@ -82,9 +96,26 @@ A side-effect-free GET whose connection fails before any response (ECONNRESET, E
 | `PARSPACK_TRANSPORT` | `--stdio` / `--http` | `stdio` | `stdio` for clients that launch the server; `http` for Streamable HTTP. |
 | `PARSPACK_HTTP_HOST` | `--host H` | `127.0.0.1` | Address to bind in HTTP mode. |
 | `PARSPACK_HTTP_PORT` | `--port N` | `3000` | Port in HTTP mode. `0` picks a free port (printed on stderr). |
-| `PARSPACK_HTTP_AUTH_TOKEN` | none | none | When set (16+ characters), every HTTP request must send `Authorization: Bearer <value>`. Required for any non-loopback host. |
+| `PARSPACK_HTTP_AUTH_TOKEN` | none | none | When set (16+ characters), every HTTP request must send `Authorization: Bearer <value>`. Required for any non-loopback host (in multi-tenant mode, unless `PARSPACK_HTTP_ALLOW_OPEN=true`). |
+| `PARSPACK_MULTI_TENANT` | `--multi-tenant` | `false` | Tokens come from request headers only, one tenant per request. HTTP only. See [Multi-tenant mode](multi-tenant.md). |
 
-Other flags: `--help` / `-h` prints usage, `--version` / `-v` prints the version. CLI flags win over environment variables.
+Other flags: `--help` / `-h` prints usage, `--version` / `-v` prints the version, `--catalog` prints the operation catalog as JSON (`name`, `product`, `method`, `path`, `server`, `readOnly`, `destructive`, `billable`) and exits. CLI flags win over environment variables.
+
+### Multi-tenant mode and rate limits
+
+These apply to the HTTP transport. The rate limits are off by default in single-tenant mode and on in multi-tenant mode; see [Multi-tenant mode](multi-tenant.md).
+
+| Variable | Default (single / multi-tenant) | Description |
+|---|---|---|
+| `PARSPACK_HTTP_ALLOW_OPEN` | `false` | Multi-tenant only: allow a non-loopback bind without `PARSPACK_HTTP_AUTH_TOKEN`. `Authorization: Bearer <token>` is then accepted as the tenant's Parspack token. |
+| `PARSPACK_CREDENTIAL_HINT` | none / a default text | Text of the error when a call needs a token the request did not send. `<product>` is replaced with the product name. |
+| `PARSPACK_MAX_WAIT_SECONDS` | `3600` / `120` | Upper bound for `parspack_wait_for_action`'s `timeout_seconds`; longer requests are lowered and say so. |
+| `PARSPACK_RATE_CALLS_PER_MIN` | `0` / `60` | Tool calls per tenant per minute (`0` = off). |
+| `PARSPACK_RATE_WRITES_PER_MIN` | `0` / `20` | Executed non-read-only calls per tenant per minute. |
+| `PARSPACK_RATE_ANON_PER_MIN` | `0` / `30` | Requests per client IP per minute when no token is sent (HTTP 429 beyond it). |
+| `PARSPACK_MAX_CONCURRENT` | `0` / `64` | In-flight HTTP requests for the whole process (HTTP 503 with `Retry-After: 1` beyond it). |
+| `PARSPACK_MAX_CONCURRENT_PER_TENANT` | `0` / `4` | In-flight tool calls per tenant. |
+| `PARSPACK_TRUST_PROXY` | `false` | Take the client IP from `X-Real-IP` or the last `X-Forwarded-For` hop. Only behind a proxy you control. |
 
 ### HTTP transport
 

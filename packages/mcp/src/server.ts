@@ -13,6 +13,7 @@ import {
 import { debug, loadOperations, redact, secretsFromEnv, type Config, type OperationDef, type ResolvedToolMode } from "@parspack/core";
 import { availablePrompts } from "./prompts.js";
 import { listResources, listResourceTemplates, readResource, ResourceNotFound } from "./resources.js";
+import { CANCEL_TOOL, CONFIRM_TOOL } from "./confirmation.js";
 import { CALL_TOOL, createToolset, DESCRIBE_TOOL, PRODUCTS_TOOL, SEARCH_TOOL, type Toolset, type ToolsetOptions } from "./tools.js";
 import { VERSION } from "./version.js";
 
@@ -34,6 +35,14 @@ function instructions(config: Config, mode: ResolvedToolMode, curated: string[])
     mode === "compact"
       ? `Compact mode: find operations with ${SEARCH_TOOL} (ranked keyword search; ${PRODUCTS_TOOL} lists products and tags), inspect them with ${DESCRIBE_TOOL}, run them with ${CALL_TOOL}.`
       : "Each generated tool is one Parspack API operation, named <product>_<operation>.";
+  const confirmMode = config.confirmMode ?? "off";
+  const confirmation =
+    confirmMode === "off"
+      ? ""
+      : `Confirmation (PARSPACK_CONFIRM_MODE=${confirmMode}): ${confirmMode === "writes" ? "every call that changes something" : "billable, destructive and other risky calls"} ` +
+        `return a preview with a confirmation_token and send nothing. Show the preview (what changes, the price, what cannot be undone) to the user ` +
+        `in their language and ask for an explicit yes. Only after the user's reply approves it, call ${CONFIRM_TOOL} with the token and the user's words ` +
+        `in user_approval_quote; if they decline or change anything, call ${CANCEL_TOOL} and prepare again. Never confirm in the same turn as the preview.`;
   return [
     "Unofficial MCP server for the Parspack public APIs (Cloud Server, CDN, SSL, Domains, Hosting, PaaS).",
     modeText,
@@ -42,6 +51,7 @@ function instructions(config: Config, mode: ResolvedToolMode, curated: string[])
       : "",
     `Enabled products: ${config.products.join(", ")}.`,
     safety.length > 0 ? `Safety: ${safety.join("; ")}.` : "Safety: destructive and billable operations are ENABLED.",
+    confirmation,
     "Resources: parspack://products, parspack://operations/{product}, parspack://operation/{id}.",
   ]
     .filter(Boolean)
@@ -55,7 +65,10 @@ export function createServer(
   const operations = options.operations ?? loadOperations();
   const { operations: _ops, ...toolsetOptions } = options;
   const toolset = createToolset(operations, config, toolsetOptions);
-  const curated = toolset.tools.map((t) => t.name).filter((n) => n.startsWith("parspack_") && ![SEARCH_TOOL, DESCRIBE_TOOL, CALL_TOOL, PRODUCTS_TOOL].includes(n));
+  const curated = toolset.tools
+    .map((t) => t.name)
+    .filter((n) => n.startsWith("parspack_") && ![SEARCH_TOOL, DESCRIBE_TOOL, CALL_TOOL, PRODUCTS_TOOL, CONFIRM_TOOL, CANCEL_TOOL].includes(n));
+  const tenant = config.multiTenant ? ` [tenant ${config.tenantKey ?? "-"}]` : "";
   const server = new Server(
     { name: "parspack-mcp", version: VERSION },
     {
@@ -69,12 +82,12 @@ export function createServer(
     const started = Date.now();
     try {
       const result = await toolset.call(request.params.name, request.params.arguments);
-      debug(config, `tool ${request.params.name} ${result.isError ? "failed" : "ok"} in ${Date.now() - started} ms`);
+      debug(config, `tool ${request.params.name} ${result.isError ? "failed" : "ok"} in ${Date.now() - started} ms${tenant}`);
       return result;
     } catch (error) {
       // Never let an unexpected error (or its stack) reach the client verbatim.
       const message = redact(error instanceof Error ? error.message : String(error), secretsFromEnv(config.env));
-      debug(config, `tool ${request.params.name} threw: ${error instanceof Error ? (error.stack ?? message) : message}`);
+      debug(config, `tool ${request.params.name} threw: ${error instanceof Error ? (error.stack ?? message) : message}${tenant}`);
       return { content: [{ type: "text", text: `Internal error: ${message}` }], isError: true };
     }
   });

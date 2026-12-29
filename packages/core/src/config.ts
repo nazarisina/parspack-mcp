@@ -58,6 +58,68 @@ export interface Config {
   userAgent: string;
   /** Environment used to resolve tokens and base URLs at call time. */
   env: Env;
+
+  // ---- parspack-mcp 0.2.0: multi-tenant HTTP and the confirmation protocol.
+  // Optional so configs built by hand keep compiling; see the *_DEFAULTS helpers.
+
+  /** PARSPACK_MULTI_TENANT / --multi-tenant: tokens come from request headers only. */
+  multiTenant?: boolean;
+  /** PARSPACK_HTTP_ALLOW_OPEN: multi-tenant on a non-loopback address without a gateway secret. */
+  httpAllowOpen?: boolean;
+  /** PARSPACK_CREDENTIAL_HINT: text of the "no token" error (`<product>` is replaced). */
+  credentialHint?: string;
+  /** PARSPACK_MAX_WAIT_SECONDS: upper bound for parspack_wait_for_action.timeout_seconds. */
+  maxWaitSeconds?: number;
+  /** PARSPACK_RATE_CALLS_PER_MIN: tool calls per tenant per minute (0 = off). */
+  rateCallsPerMin?: number;
+  /** PARSPACK_RATE_WRITES_PER_MIN: non-read-only executions per tenant per minute (0 = off). */
+  rateWritesPerMin?: number;
+  /** PARSPACK_RATE_ANON_PER_MIN: requests per client IP per minute without a token (0 = off). */
+  rateAnonPerMin?: number;
+  /** PARSPACK_MAX_CONCURRENT: in-flight HTTP requests for the whole process (0 = off). */
+  maxConcurrent?: number;
+  /** PARSPACK_MAX_CONCURRENT_PER_TENANT: in-flight tool calls per tenant (0 = off). */
+  maxConcurrentPerTenant?: number;
+  /** PARSPACK_TRUST_PROXY: client IP from X-Real-IP / the last X-Forwarded-For hop. */
+  trustProxy?: boolean;
+  /** PARSPACK_CONFIRM_MODE (default risky). */
+  confirmMode?: ConfirmMode;
+  /** PARSPACK_CONFIRM_TTL_SECONDS: lifetime of a confirmation token (30 to 900). */
+  confirmTtlSeconds?: number;
+  /** PARSPACK_CONFIRM_MIN_AGE_MS: earliest confirmation after the preview (0 to 30000). */
+  confirmMinAgeMs?: number;
+  /** PARSPACK_CONFIRM_MAX_PENDING: live tokens per tenant. */
+  confirmMaxPending?: number;
+  /** PARSPACK_CONFIRM_SECRET: hex key (32+ bytes) for fingerprints, shared by replicas. */
+  confirmSecret?: string;
+  /** Set per request in multi-tenant mode: the tenant key, for debug lines. */
+  tenantKey?: string;
+}
+
+/**
+ * `off`: 0.1.x behaviour. `risky`: billable, destructive and CONFIRM_INCLUDE
+ * calls need confirmation. `writes`: every call that is not read-only does.
+ */
+export type ConfirmMode = "off" | "risky" | "writes";
+
+export const DEFAULT_CONFIRM_TTL_SECONDS = 300;
+export const DEFAULT_CONFIRM_MIN_AGE_MS = 3_000;
+export const DEFAULT_CONFIRM_MAX_PENDING = 20;
+export const DEFAULT_CREDENTIAL_HINT =
+  "No Parspack token for the <product> API in this session. Add your token in the assistant's settings; if your tokens are split per product, fill the <product> field.";
+
+/** Defaults that differ between single-tenant and multi-tenant mode. */
+export function modeDefaults(multiTenant: boolean): {
+  maxWaitSeconds: number;
+  rateCallsPerMin: number;
+  rateWritesPerMin: number;
+  rateAnonPerMin: number;
+  maxConcurrent: number;
+  maxConcurrentPerTenant: number;
+} {
+  return multiTenant
+    ? { maxWaitSeconds: 120, rateCallsPerMin: 60, rateWritesPerMin: 20, rateAnonPerMin: 30, maxConcurrent: 64, maxConcurrentPerTenant: 4 }
+    : { maxWaitSeconds: 3600, rateCallsPerMin: 0, rateWritesPerMin: 0, rateAnonPerMin: 0, maxConcurrent: 0, maxConcurrentPerTenant: 0 };
 }
 
 export interface LoadConfigOptions {
@@ -165,6 +227,14 @@ export function loadConfig(env: Env = process.env, options: LoadConfigOptions = 
     throw new ConfigError("PARSPACK_HTTP_AUTH_TOKEN must be at least 16 characters long");
   }
 
+  const multiTenant = flag(env, "PARSPACK_MULTI_TENANT");
+  const defaults = modeDefaults(multiTenant);
+  const confirmSecret = env.PARSPACK_CONFIRM_SECRET?.trim() || undefined;
+  if (confirmSecret !== undefined && !/^(?:[0-9a-f]{2}){32,}$/i.test(confirmSecret)) {
+    throw new ConfigError("PARSPACK_CONFIRM_SECRET must be at least 32 bytes in hex (64+ hex characters), e.g. from `openssl rand -hex 32`");
+  }
+  const credentialHint = env.PARSPACK_CREDENTIAL_HINT?.trim() || (multiTenant ? DEFAULT_CREDENTIAL_HINT : undefined);
+
   return {
     allowDestructive: flag(env, "PARSPACK_ALLOW_DESTRUCTIVE"),
     allowBilling: flag(env, "PARSPACK_ALLOW_BILLING"),
@@ -190,15 +260,34 @@ export function loadConfig(env: Env = process.env, options: LoadConfigOptions = 
     denyOperations: parseDenyList(env.PARSPACK_DENY_OPERATIONS),
     userAgent: options.userAgent ?? "parspack",
     env,
+    multiTenant,
+    httpAllowOpen: flag(env, "PARSPACK_HTTP_ALLOW_OPEN"),
+    ...(credentialHint ? { credentialHint } : {}),
+    maxWaitSeconds: integer(env, "PARSPACK_MAX_WAIT_SECONDS", defaults.maxWaitSeconds, 1, 3600),
+    rateCallsPerMin: integer(env, "PARSPACK_RATE_CALLS_PER_MIN", defaults.rateCallsPerMin, 0),
+    rateWritesPerMin: integer(env, "PARSPACK_RATE_WRITES_PER_MIN", defaults.rateWritesPerMin, 0),
+    rateAnonPerMin: integer(env, "PARSPACK_RATE_ANON_PER_MIN", defaults.rateAnonPerMin, 0),
+    maxConcurrent: integer(env, "PARSPACK_MAX_CONCURRENT", defaults.maxConcurrent, 0),
+    maxConcurrentPerTenant: integer(env, "PARSPACK_MAX_CONCURRENT_PER_TENANT", defaults.maxConcurrentPerTenant, 0),
+    trustProxy: flag(env, "PARSPACK_TRUST_PROXY"),
+    confirmMode: choice(env, "PARSPACK_CONFIRM_MODE", ["off", "risky", "writes"] as const, "risky"),
+    confirmTtlSeconds: integer(env, "PARSPACK_CONFIRM_TTL_SECONDS", DEFAULT_CONFIRM_TTL_SECONDS, 30, 900),
+    confirmMinAgeMs: integer(env, "PARSPACK_CONFIRM_MIN_AGE_MS", DEFAULT_CONFIRM_MIN_AGE_MS, 0, 30_000),
+    confirmMaxPending: integer(env, "PARSPACK_CONFIRM_MAX_PENDING", DEFAULT_CONFIRM_MAX_PENDING, 1, 1000),
+    ...(confirmSecret ? { confirmSecret } : {}),
   };
+}
+
+/** Environment keys whose values secretsFromEnv treats as secrets. */
+export function isSecretEnvKey(key: string): boolean {
+  return key.startsWith("PARSPACK_") && key !== "PARSPACK_SHOW_SECRETS" && /(TOKEN|API_KEY|SECRET|PASSWORD)/.test(key);
 }
 
 /** Every secret value present in the environment, for scrubbing logs and output. */
 export function secretsFromEnv(env: Env): string[] {
   const out: string[] = [];
   for (const [key, value] of Object.entries(env)) {
-    if (!key.startsWith("PARSPACK_") || !value || key === "PARSPACK_SHOW_SECRETS") continue;
-    if (!/(TOKEN|API_KEY|SECRET|PASSWORD)/.test(key)) continue;
+    if (!value || !isSecretEnvKey(key)) continue;
     const v = value.trim().replace(/^Bearer\s+/i, "");
     if (v.length >= 4) out.push(v);
   }

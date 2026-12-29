@@ -6,16 +6,21 @@
  */
 import {
   accountOverview,
+  buildRequest,
+  dnsPlanHash,
   errorResult,
+  executeDnsPlan,
   findVms,
   findZone,
   gateReason,
   jsonResult,
   listAllPages,
   num,
+  planDnsUpsert,
+  previewRequest,
   PRODUCTS,
+  RequestError,
   str,
-  upsertDnsRecord,
   waitForAction,
   DNS_PROXY,
   DNS_TTLS,
@@ -26,11 +31,23 @@ import {
   type Dict,
   type DryRunRequest,
   type OperationDef,
+  type Risk,
   type ToolResult,
 } from "@parspack/core";
+import { PLAN_CHANGED, type CuratedPreview } from "./confirmation.js";
 import type { ToolDefinition } from "./tools.js";
 
 export { extractList, pageInfo, type CuratedContext, type CuratedDeps } from "@parspack/core";
+
+/** The confirmation protocol as seen by a curated tool that writes. */
+export interface CuratedExtras {
+  /** The risks of one planned call, or null when it may run directly. */
+  needsConfirmation(op: OperationDef, args: Record<string, unknown>): Risk[] | null;
+  /** Store the plan and return its preview. */
+  prepare(preview: CuratedPreview): ToolResult;
+  /** Set when parspack_confirm re-runs the tool: execute only if the recomputed plan has this hash. */
+  confirmedPlanHash?: string;
+}
 
 export interface CuratedTool {
   definition: ToolDefinition;
@@ -40,7 +57,7 @@ export interface CuratedTool {
   available?: (config: Config) => boolean;
   /** When the tool can currently do something destructive (sets destructiveHint). */
   destructiveWhen?: (config: Config) => boolean;
-  run(ctx: CuratedContext, args: Record<string, unknown>): Promise<ToolResult>;
+  run(ctx: CuratedContext, args: Record<string, unknown>, extras?: CuratedExtras): Promise<ToolResult>;
 }
 
 export const OVERVIEW_TOOL = "parspack_account_overview";
@@ -216,17 +233,24 @@ function waitTool(): CuratedTool {
       if (!actionId) return errorResult('Argument "action_id" is required.');
       const vmId = str(args.vm_id);
       const reservedIp = str(args.reserved_ip);
-      const timeout = num(args.timeout_seconds);
+      const requested = num(args.timeout_seconds) ?? 300;
+      // PARSPACK_MAX_WAIT_SECONDS bounds how long one call may hold a connection (120 s in multi-tenant mode).
+      const maxWait = ctx.config.maxWaitSeconds ?? 3600;
+      const timeout = Math.min(requested, maxWait);
       const interval = num(args.poll_interval_seconds);
       const outcome = await waitForAction(ctx, {
         actionId,
         ...(vmId !== undefined ? { vmId } : {}),
         ...(reservedIp !== undefined ? { reservedIp } : {}),
-        ...(timeout !== undefined ? { timeoutSeconds: timeout } : {}),
+        timeoutSeconds: timeout,
         ...(interval !== undefined ? { pollIntervalSeconds: interval } : {}),
       });
+      const clamped =
+        requested > maxWait && outcome.status === "ok"
+          ? { ...outcome, result: { ...outcome.result, timeout_capped: `timeout_seconds was lowered to ${maxWait} (PARSPACK_MAX_WAIT_SECONDS); call again to keep waiting.` } }
+          : outcome;
       // errored / timeout are reported in the result, not as a tool error.
-      return toResult(WAIT_TOOL, outcome, undefined, false);
+      return toResult(WAIT_TOOL, clamped, undefined, false);
     },
   };
 }
@@ -293,7 +317,8 @@ function upsertDnsTool(): CuratedTool {
         "Create or update the DNS records for one host + type in a Parspack CDN zone, in one call. Lists the zone's records, then creates them " +
         "(cdn_store_dns_record) when none exist for that host and type, or updates them (cdn_update_dns_record) when they do. mode=replace (default) makes " +
         "the record set exactly `records` (removing extra records needs PARSPACK_ALLOW_DESTRUCTIVE=true); mode=append only adds missing contents. " +
-        "Unchanged records are left alone. zone accepts a zone uuid or a domain.",
+        "Unchanged records are left alone. zone accepts a zone uuid or a domain. When the plan deletes records and confirmation is on " +
+        "(PARSPACK_CONFIRM_MODE), nothing is written: the tool returns a preview to confirm with parspack_confirm.",
       inputSchema: {
         type: "object",
         properties: {
@@ -329,11 +354,11 @@ function upsertDnsTool(): CuratedTool {
     requires: () => ["cdn_get_service_list", "cdn_index_dns_record", "cdn_store_dns_record", "cdn_update_dns_record"],
     // Extra records are removed with cdn_delete_dns_record only when destructive operations are allowed.
     destructiveWhen: (config) => config.allowDestructive && !config.readOnly,
-    async run(ctx, args) {
+    async run(ctx, args, extras) {
       const ttl = num(args.ttl);
       const proxy = str(args.proxy);
       const content = str(args.content);
-      const outcome = await upsertDnsRecord(ctx, {
+      const planned = await planDnsUpsert(ctx, {
         zone: str(args.zone) ?? "",
         host: str(args.host) ?? "",
         type: str(args.type) ?? "",
@@ -343,7 +368,49 @@ function upsertDnsTool(): CuratedTool {
         ...(proxy !== undefined ? { proxy } : {}),
         mode: str(args.mode) === "append" ? "append" : "replace",
       });
-      return toResult(UPSERT_DNS_TOOL, outcome);
+      if (!("plan" in planned)) return toResult(UPSERT_DNS_TOOL, planned);
+      const plan = planned.plan;
+      const hash = dnsPlanHash(plan);
+
+      // parspack_confirm re-runs the tool: the zone must still produce exactly the previewed writes.
+      if (extras?.confirmedPlanHash !== undefined) {
+        if (hash !== extras.confirmedPlanHash) return errorResult(PLAN_CHANGED);
+        return toResult(UPSERT_DNS_TOOL, await executeDnsPlan(ctx, plan));
+      }
+
+      // risky: a plan that deletes records needs confirmation; writes: any plan with a write does.
+      const risk = new Set<Risk>();
+      let fpOperation: string | undefined;
+      for (const step of plan.steps) {
+        const op = ctx.byName.get(step.operation);
+        const stepRisk = op && extras ? extras.needsConfirmation(op, step.args) : null;
+        for (const r of stepRisk ?? []) risk.add(r);
+        fpOperation ??= stepRisk ? step.operation : undefined;
+      }
+      if (risk.size > 0 && extras && fpOperation) {
+        const plannedRequests: DryRunRequest[] = [];
+        for (const step of plan.steps) {
+          try {
+            plannedRequests.push(previewRequest(buildRequest(ctx.byName.get(step.operation)!, step.args, ctx.config)));
+          } catch (error) {
+            if (error instanceof RequestError) return errorResult(`${step.operation}: ${error.message}`);
+            throw error;
+          }
+        }
+        const deletes = plan.steps.filter((s) => s.operation === "cdn_delete_dns_record").length;
+        return extras.prepare({
+          name: UPSERT_DNS_TOOL,
+          args,
+          planHash: hash,
+          fpOperation,
+          risk: [...risk],
+          summary:
+            `${plan.action === "replaced" ? "Replaces" : "Changes"} the ${plan.type} records of "${plan.host}" in zone ${plan.zoneUuid}` +
+            `${deletes > 0 ? `, deleting ${deletes} record(s)` : ""}: ${plan.steps.length} request(s).`,
+          plannedRequests,
+        });
+      }
+      return toResult(UPSERT_DNS_TOOL, await executeDnsPlan(ctx, plan));
     },
   };
 }

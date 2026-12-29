@@ -95,7 +95,11 @@ function credential(value: string, variable: string): string {
  * Auth headers for an operation, from the schemes its spec entry declares.
  * Order: product-specific token, product-specific API key, shared token.
  */
-export function authHeaders(op: OperationDef, env: Env): { headers: Record<string, string>; secrets: string[] } {
+export function authHeaders(
+  op: OperationDef,
+  env: Env,
+  credentialHint?: string,
+): { headers: Record<string, string>; secrets: string[] } {
   const P = envKey(op.product);
   const bearer = op.security.some((s) => s.type === "bearer");
   const apiKey = op.security.find((s) => s.type === "apiKey");
@@ -112,6 +116,8 @@ export function authHeaders(op: OperationDef, env: Env): { headers: Record<strin
     return { headers: { Authorization: `Bearer ${credential(sharedToken, "PARSPACK_API_TOKEN")}` }, secrets: [sharedToken] };
   }
 
+  // Multi-tenant mode: the variable names mean nothing to a tenant; the operator's hint says where tokens go.
+  if (credentialHint) throw new RequestError(credentialHint.split("<product>").join(op.product));
   const options = [
     ...(bearer ? ["PARSPACK_API_TOKEN", `PARSPACK_${P}_TOKEN`] : []),
     ...(apiKey ? [`PARSPACK_${P}_API_KEY`] : []),
@@ -237,7 +243,7 @@ export function buildRequest(
   let auth: { headers: Record<string, string>; secrets: string[] };
   let missingCredentials: string | undefined;
   try {
-    auth = authHeaders(op, config.env);
+    auth = authHeaders(op, config.env, config.credentialHint);
   } catch (error) {
     if (!(error instanceof RequestError) || !options.allowMissingCredentials) throw error;
     auth = { headers: {}, secrets: [] };
@@ -546,7 +552,12 @@ export function describeResponseBody(text: string, secrets: readonly string[], s
   return showSecrets ? data : redactResponse(data);
 }
 
-function dryRunRequest(request: BuiltRequest): DryRunRequest {
+/**
+ * What a request looks like without its secrets: credential headers as
+ * "[REDACTED]", secret-looking body fields masked. Used for dry-run output and
+ * confirmation previews.
+ */
+export function previewRequest(request: BuiltRequest): DryRunRequest {
   const headers: Record<string, string> = {};
   for (const [name, value] of Object.entries(request.headers)) {
     headers[name] = request.authHeaderNames.includes(name)
@@ -612,13 +623,18 @@ export async function callApi(
     throw error;
   }
 
+  // Multi-tenant mode: debug lines carry method, path, status, duration and the tenant key only.
+  const multiTenant = config.multiTenant === true;
+  const tenantTag = multiTenant ? ` [tenant ${config.tenantKey ?? "-"}]` : "";
+  const pathOnly = request.url.split("?")[0]!;
+
   if (simulated) {
-    const dry = dryRunRequest(request);
-    debug(config, `dry-run ${dry.method} ${dry.url}`, request.secrets);
+    const dry = previewRequest(request);
+    debug(config, `dry-run ${dry.method} ${multiTenant ? pathOnly : dry.url}${tenantTag}`, request.secrets);
     return { ok: true, status: 0, data: null, dryRun: dry, attempts: 0 };
   }
 
-  const where = `${op.method} ${request.url.split("?")[0]}`;
+  const where = `${op.method} ${pathOnly}`;
   const maxBytes = config.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   const timeoutMs = requestTimeoutMs(op, config);
   for (let attempt = 0; ; attempt++) {
@@ -626,7 +642,13 @@ export async function callApi(
     let response: Response;
     let text: string;
     try {
-      debug(config, `→ ${op.name} ${op.method} ${request.url}${request.body ? ` body=${loggedBody(request.body)}` : ""}`, request.secrets);
+      debug(
+        config,
+        multiTenant
+          ? `→ ${op.name} ${op.method} ${pathOnly}${tenantTag}`
+          : `→ ${op.name} ${op.method} ${request.url}${request.body ? ` body=${loggedBody(request.body)}` : ""}`,
+        request.secrets,
+      );
       response = await fetchImpl(request.url, {
         method: request.method,
         // A fresh copy per attempt: nothing downstream can alter the shared request.
@@ -662,7 +684,7 @@ export async function callApi(
       debug(config, message, request.secrets);
       return { ok: false, status: 0, data: null, error: message, attempts: attempt + 1 };
     }
-    debug(config, `← ${op.name} HTTP ${response.status} in ${Date.now() - started} ms (${text.length} bytes)`, request.secrets);
+    debug(config, `← ${op.name} HTTP ${response.status} in ${Date.now() - started} ms (${text.length} bytes)${tenantTag}`, request.secrets);
 
     const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
     if (!response.ok && attempt < config.maxRetries && isRetryable(op, response.status)) {

@@ -14,15 +14,16 @@ An AI assistant with your Parspack token can do anything the token allows. `pars
 | `PARSPACK_DRY_RUN=true` / `writes` | off | Shows requests instead of sending them (all of them, or only the non-read-only ones). |
 | `PARSPACK_PRODUCTS` | all | Products you do not list are not loaded at all. |
 | `PARSPACK_DENY_OPERATIONS` | empty | Comma-separated operation names or globs (`*`, `?`) that are **always** blocked, whatever else is allowed. Read-only operations can be denied too. |
+| `PARSPACK_CONFIRM_MODE` | `risky` | An **enabled** risky call (billable, destructive, or one of the disruptive updates) returns a preview and a token instead of running; only `parspack_confirm` executes it. `writes` asks before every change, `off` restores the 0.1.x behaviour. See [Confirmation](confirmation.md). |
 
-With the defaults, 388 of the 490 operations are available. Everything except destructive and billable operations works, including ordinary changes such as creating DNS records, editing firewall rules, restarting applications or installing WordPress plugins.
+The switches decide what may run at all; confirmation adds a second step for what may run, and never enables anything. With the defaults, 388 of the 490 operations are available. Everything except destructive and billable operations works, including ordinary changes such as creating DNS records, editing firewall rules, restarting applications or installing WordPress plugins.
 
 ### How gating works
 
 - In **full mode** a gated operation is **not registered**: the model never sees it. If it calls the name anyway, the call is refused with the setting that would enable it.
 - In **compact mode** gated operations are hidden from search results (unless `include_disabled: true`), and `parspack_call_operation` refuses them with the same message.
 - **Curated tools** apply the same checks to every operation they call. A curated tool that needs a disabled operation is not registered; for example `parspack_upsert_dns_record` disappears in read-only mode.
-- Tools carry MCP annotations (`readOnlyHint`, `destructiveHint`), so clients that ask for confirmation on risky tools can do so.
+- Tools carry MCP annotations (`readOnlyHint`, `destructiveHint`), so clients that ask for confirmation on risky tools can do so. With confirmation on, `parspack_confirm` is the only tool that executes risky calls and the only one with `destructiveHint: true`; require human approval for it in your client.
 - **Dry-run never bypasses gating.** A blocked operation is still blocked in dry-run mode.
 
 ### Deny list
@@ -97,7 +98,7 @@ Redaction recognises secrets by field name and PEM content only. Some read opera
 
 Classification is heuristics plus hand-reviewed lists in [`packages/core/src/classify.ts`](https://github.com/nazarisina/parspack-mcp/blob/main/packages/core/src/classify.ts). It is a guard rail, not a guarantee:
 
-- **Ordinary updates can still break things.** Changing DNS records, firewall rules, name servers, environment variables (`paas_update_environment_variables` replaces the whole set) or the PHP version is not "destructive" in this model, but can take a site down.
+- **Ordinary updates can still break things.** Changing DNS records, firewall rules, name servers, environment variables (`paas_update_environment_variables` replaces the whole set) or the PHP version is not "destructive" in this model, but can take a site down. Since 0.2.0, `domain_update_name_servers` and `paas_update_environment_variables` go through [confirmation](confirmation.md) anyway; `PARSPACK_CONFIRM_MODE=writes` extends it to every change.
 - **Parspack may charge for things this project does not flag**, and prices can change.
 - The spec can change. The generator fails if an override names an operation that no longer exists, but new endpoints are classified by the heuristics until someone reviews them.
 
@@ -113,6 +114,7 @@ The strongest protection is on Parspack's side: **give the token only the permis
 | Cleaning up resources | `PARSPACK_ALLOW_DESTRUCTIVE=true`, ideally with `PARSPACK_PRODUCTS` limited to the product in question, and only for the session |
 | Ordering services | `PARSPACK_ALLOW_BILLING=true` for that session only |
 | Shared or remote HTTP deployment | `PARSPACK_READ_ONLY=true`, `PARSPACK_HTTP_AUTH_TOKEN`, TLS proxy, least-privilege token |
+| Many users, each with their own token | [multi-tenant mode](multi-tenant.md): `--http --multi-tenant`, gateway secret, no server-side token |
 
 Good habits:
 

@@ -30,6 +30,9 @@ function modeNote(mode: ResolvedToolMode): string {
 
 const SAFETY =
   "Only read until I confirm. Before any change, show exactly what you will change and which tool you will call, and wait for my approval. " +
+  "Risky calls (billable, destructive, or ones that can take a service offline) are not executed directly: the server answers with a preview and a " +
+  "confirmation_token (prepare -> confirm). Show me that preview, the price and what cannot be undone, and stop. Only after my next message " +
+  "approves it, call parspack_confirm with the token and my words; if I decline or change anything, call parspack_cancel and prepare again. " +
   "If a tool is unavailable because of the server's safety settings (read-only, destructive or billing gates), say so instead of looking for a workaround.";
 
 export const PROMPTS: readonly PromptDefinition[] = [
@@ -77,7 +80,7 @@ export const PROMPTS: readonly PromptDefinition[] = [
         "Steps:",
         `1. Show the options: server_list_all_data_center_regions${args.region ? ` (I prefer ${args.region})` : ""}, server_list_all_vm_sizes${args.size ? ` (I want ${args.size})` : ""} with the monthly price of each, server_list_all_images${args.image ? ` (I want ${args.image})` : ""}, and server_list_all_ssh_keys. Mention server_list_all_vpcs if I have VPCs.`,
         "2. Propose one configuration (name, region, size, image, SSH key, backups yes/no) with its monthly price, and ask me to confirm. Recommend an SSH key over a password.",
-        "3. After I confirm, call server_create_a_new_vm. It is a billable operation: if it is unavailable, tell me to set PARSPACK_ALLOW_BILLING=true.",
+        "3. After I confirm, call server_create_a_new_vm. It is a billable operation: if it is unavailable, tell me to set PARSPACK_ALLOW_BILLING=true. If it returns confirmation_required, show me the preview and its quote, and call parspack_confirm only after my explicit yes.",
         "4. Wait for it with parspack_wait_for_action using the returned action id, then show the VM with parspack_find_vm (status and public IP).",
         "5. Suggest a firewall that allows only SSH and the ports I need (server_create_a_new_firewall, server_add_vms_to_a_firewall), and ask before creating it.",
         "",
