@@ -27,7 +27,7 @@ PARSPACK_HTTP_AUTH_TOKEN="$(openssl rand -hex 32)" \
 | `X-Parspack-User` | rate-limit and log key | an opaque id from the front end; never used for authorization |
 | `Authorization` | depends on the deployment | see below |
 
-Token values are trimmed and a `Bearer ` prefix is dropped. An empty value, or an unresolved template such as `{{PARSPACK_TOKEN}}`, `${PARSPACK_TOKEN}` or `<token>`, counts as absent, so a front end that sends the placeholder of an empty field is harmless. A value longer than 4096 characters or with a line break is rejected with HTTP 400; the error names the header, never the value.
+Token values are trimmed and a `Bearer ` prefix is dropped. An empty value, or an unresolved template such as `{{PARSPACK_TOKEN}}`, `${PARSPACK_TOKEN}` or `<token>`, counts as absent, so a front end that sends the placeholder of an empty field is harmless. From 0.2.1 the "no token" words `-`, `none`, `ندارم` and `نیست` (trimmed, any case) count as absent too. A value longer than 4096 characters or with a line break is rejected with HTTP 400; the error names the header, never the value.
 
 A tenant can set nothing else: base URLs, gates, the deny list and every other option come from the server's environment.
 
@@ -90,6 +90,8 @@ mcpServers:
 
 (The variable syntax depends on the front end; check its documentation.)
 
+LibreChat v0.8.9 has no optional `customUserVars`: if any declared field is empty (saving `""` counts as empty), the server is not initialised at all (`failureReason: missing_custom_user_vars`). Ask users to type `-` in the fields they do not use; the server treats it as no token. `-` and `none` pass through every front end; the Persian words `ندارم` and `نیست` are accepted too, but some HTTP clients (Node's fetch among them) refuse non-Latin characters in a header, so `-` is the safe choice.
+
 ## Container image
 
 From 0.2.0 the image is published as `ghcr.io/nazarisina/parspack-mcp:<version>` (amd64 and arm64). Health check: `GET /healthz`.
@@ -98,7 +100,7 @@ From 0.2.0 the image is published as `ghcr.io/nazarisina/parspack-mcp:<version>`
 docker run --rm -p 127.0.0.1:3000:3000 \
   -e PARSPACK_TRANSPORT=http -e PARSPACK_HTTP_HOST=0.0.0.0 -e PARSPACK_MULTI_TENANT=true \
   -e PARSPACK_HTTP_AUTH_TOKEN="$(openssl rand -hex 32)" \
-  ghcr.io/nazarisina/parspack-mcp:0.2.0
+  ghcr.io/nazarisina/parspack-mcp:0.2.1
 ```
 
 See also: [Confirmation](confirmation.md) · [Configuration](configuration.md) · [Safety](safety.md)

@@ -77,6 +77,16 @@ describe("PaaS 464 Project Not Found", () => {
   });
 });
 
+describe("401 from an IP outside the token's allowed IPs", () => {
+  it("the 401 hint names the IP allowlist (found on a real deployment: 401, not 403)", () => {
+    const hint = statusHint(op("server_list_all_vms"), 401, { message: "Unauthenticated." })!;
+    expect(hint).toMatch(/^Authentication failed/);
+    expect(hint).toContain("if your token has allowed IPs, add this assistant's IP");
+    expect(hint).toContain("401, not 403");
+    expect(statusHint(op("server_list_all_vms"), 403, { message: "Forbidden" })).toContain("gets 401, not 403");
+  });
+});
+
 describe("cdn_order 422: one apex A or CNAME record", () => {
   it("hint names the @ record in `records`, and the field errors stay listed", () => {
     const hint = statusHint(CDN_ORDER, 422, { message: "There must be one apex A or CNAME record", errors: { records: ["There must be one apex A or CNAME record"] } })!;

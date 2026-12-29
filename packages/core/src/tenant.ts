@@ -52,14 +52,35 @@ function single(headers: Headers, name: string): string | undefined {
 const PLACEHOLDER = [/^\{\{.*\}\}$/s, /^\$\{.*\}$/s, /^<.*>$/s];
 
 /**
- * Normalize one token header value: trim, strip "Bearer ", treat empty values
- * and unresolved templates ({{X}}, ${X}, <X>) as absent, reject oversize or
- * non-header-safe values (HTTP 400 naming the header).
+ * Values that mean "no token" (compared trimmed and case-insensitively). Front
+ * ends without optional per-user fields (LibreChat v0.8.9 customUserVars: an
+ * empty value counts as missing and the server is not initialised) need a
+ * placeholder the user can type into a field they do not use.
+ */
+export const ABSENT_VALUES: readonly string[] = ["-", "none", "ندارم", "نیست"];
+
+/**
+ * True when a trimmed value is one of ABSENT_VALUES. Node decodes header bytes
+ * as Latin-1, so a Persian word sent as raw UTF-8 arrives mis-decoded; both
+ * forms are checked.
+ */
+function isAbsentWord(value: string): boolean {
+  const forms = [value];
+  if (/^[\x00-\xff]*$/.test(value)) forms.push(Buffer.from(value, "latin1").toString("utf8"));
+  return forms.some((form) => ABSENT_VALUES.includes(form.trim().normalize("NFC").toLowerCase()));
+}
+
+/**
+ * Normalize one token header value: trim, strip "Bearer ", treat empty values,
+ * the "no token" words of ABSENT_VALUES and unresolved templates ({{X}}, ${X},
+ * <X>) as absent, reject oversize or non-header-safe values (HTTP 400 naming
+ * the header).
  */
 export function normalizeTokenValue(raw: string | undefined, header: string): string | undefined {
   if (raw === undefined) return undefined;
   const value = raw.trim().replace(/^Bearer(\s+|$)/i, "").trim();
   if (value === "" || PLACEHOLDER.some((p) => p.test(value))) return undefined;
+  if (isAbsentWord(value)) return undefined;
   if (value.length > MAX_TOKEN_LENGTH) throw new TenantHeaderError(`${header} is longer than ${MAX_TOKEN_LENGTH} characters`);
   if (!/^[\t\x20-\x7e\x80-\xff]*$/.test(value)) {
     throw new TenantHeaderError(`${header} contains characters that cannot be a token (a line break or a non-Latin character)`);

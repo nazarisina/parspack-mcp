@@ -23,7 +23,7 @@ Every error the assistant sees includes the operation, HTTP status, method and U
 | Status | Meaning and fix |
 |---|---|
 | `Missing PARSPACK_API_TOKEN` | No token configured. Create one in the Parspack panel (*Profile → API*) and set `PARSPACK_API_TOKEN` in the client's `env` block. |
-| 401 Unauthorized | The token is wrong, expired or revoked. Check for extra spaces or quotes; create a new token. |
+| 401 Unauthorized | The token is wrong, expired or revoked, or the call came from an IP outside the token's allowed IPs (Parspack answers 401, not 403, for that). Check for extra spaces or quotes; if your token has allowed IPs, add this server's IP; otherwise create a new token. |
 | 403 Forbidden | The token is valid but not allowed: the product is not active on your account, the token lacks access, or your IP is not allowed. `parspack_account_overview` shows which products respond. |
 | 404 Not Found | The id, uuid or domain does not exist (or belongs to another product). Look it up first with a list or `parspack_find_vm` / `parspack_find_zone`. |
 | 422 Unprocessable | Validation failed. The error lists the fields and messages; fix the arguments. `parspack_describe_operation` shows the schema. |
