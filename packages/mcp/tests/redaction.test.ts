@@ -99,7 +99,8 @@ describe("canary token never appears in MCP output", () => {
     // Live mode with --debug: the body of a password change is logged masked.
     const live = captureStderr();
     const sent: string[] = [];
-    const client2 = await connect({ PARSPACK_TOOL_MODE: "full", PARSPACK_ALLOW_DESTRUCTIVE: "true", PARSPACK_DEBUG: "true" }, async (url, init) => {
+    // 0.1.x behaviour (no prepare step), so the request is sent on the first call.
+    const client2 = await connect({ PARSPACK_TOOL_MODE: "full", PARSPACK_ALLOW_DESTRUCTIVE: "true", PARSPACK_DEBUG: "true", PARSPACK_CONFIRM_MODE: "off" }, async (url, init) => {
       sent.push(String(init.body));
       return Response.json({ ok: true });
     });

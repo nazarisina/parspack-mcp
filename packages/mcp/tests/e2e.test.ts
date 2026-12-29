@@ -47,7 +47,8 @@ describe("end to end over stdio (built server)", () => {
     const all = await listAll(client);
     const tools = all.filter((t) => !t.name.startsWith("parspack_"));
     expect(tools).toHaveLength(388);
-    expect(all.length - tools.length).toBe(6); // curated tools
+    expect(all.length - tools.length).toBe(8); // 6 curated tools + parspack_confirm and parspack_cancel (confirmation is on by default)
+    expect(all.find((t) => t.name === "parspack_confirm")!.annotations).toMatchObject({ destructiveHint: true, readOnlyHint: false });
     const names = new Set(tools.map((t) => t.name));
     for (const prefix of ["server_", "cdn_", "ssl_", "domain_", "hosting_", "paas_"]) {
       expect([...names].some((n) => n.startsWith(prefix)), prefix).toBe(true);
@@ -71,7 +72,12 @@ describe("end to end over stdio (built server)", () => {
     const generated = (tools: Awaited<ReturnType<typeof listAll>>) => tools.filter((t) => !t.name.startsWith("parspack_"));
     const all = generated(await listAll(await connect({ PARSPACK_TOOL_MODE: "full", PARSPACK_ALLOW_DESTRUCTIVE: "true", PARSPACK_ALLOW_BILLING: "true" })));
     expect(all).toHaveLength(490);
-    expect(all.find((t) => t.name === "server_destroy_an_existing_vm")!.annotations?.destructiveHint).toBe(true);
+    // Confirmation on (the 0.2.0 default): a destructive tool only prepares; parspack_confirm carries the hint.
+    expect(all.find((t) => t.name === "server_destroy_an_existing_vm")!.annotations?.destructiveHint).toBe(false);
+    const off = generated(
+      await listAll(await connect({ PARSPACK_TOOL_MODE: "full", PARSPACK_ALLOW_DESTRUCTIVE: "true", PARSPACK_ALLOW_BILLING: "true", PARSPACK_CONFIRM_MODE: "off" })),
+    );
+    expect(off.find((t) => t.name === "server_destroy_an_existing_vm")!.annotations?.destructiveHint).toBe(true);
 
     // 73 read-only tools for server + cdn: auto mode picks full mode (<= 100).
     const readOnly = await listAll(await connect({ PARSPACK_READ_ONLY: "true", PARSPACK_PRODUCTS: "server,cdn" }));

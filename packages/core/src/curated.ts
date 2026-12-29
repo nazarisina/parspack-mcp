@@ -9,6 +9,7 @@
  * into tool results, the CLI into tables / JSON.
  */
 import type { Config } from "./config.js";
+import { canonicalJson, sha256 } from "./confirm.js";
 import { argGateReason, gateReason } from "./gating.js";
 import { callApi, defaultSleep, type ApiCallResult, type DryRunRequest, type FetchLike, type SleepLike } from "./http.js";
 import { PRODUCT_NAMES, PRODUCTS, type OperationDef, type Product } from "./types.js";
@@ -699,6 +700,28 @@ export async function resolveZoneUuid(ctx: CuratedContext, zone: string): Promis
   return { uuid: String(exact[0]!.zone.uuid), domain: exact[0]!.zone.domain };
 }
 
+/** One write of a DNS upsert plan. */
+export interface DnsPlanStep {
+  operation: string;
+  args: Record<string, unknown>;
+  /** Result `action` when this step fails (default: the plan's action). Execution stops at the first failure. */
+  abortAs?: string;
+}
+
+/** What a DNS upsert will do, computed from the zone's current records before anything is written. */
+export interface DnsPlan {
+  zoneUuid: string;
+  host: string;
+  type: string;
+  ttl: number;
+  proxy: string;
+  current: Dict[];
+  desired: Dict[];
+  /** created / appended / updated / replaced / unchanged. */
+  action: string;
+  steps: DnsPlanStep[];
+}
+
 /**
  * Create or update the DNS records for one host + type in a CDN zone: create
  * when none exist, update otherwise; mode=replace makes the set exactly
@@ -706,6 +729,16 @@ export async function resolveZoneUuid(ctx: CuratedContext, zone: string): Promis
  * only adds missing contents.
  */
 export async function upsertDnsRecord(ctx: CuratedContext, args: UpsertDnsInput): Promise<CuratedOutcome> {
+  const planned = await planDnsUpsert(ctx, args);
+  return "plan" in planned ? executeDnsPlan(ctx, planned.plan) : planned;
+}
+
+/**
+ * Resolve the zone, read its records and compute the writes of an upsert,
+ * without writing anything. Returns an outcome instead of a plan for
+ * invalid input, errors, dry-run and refusals.
+ */
+export async function planDnsUpsert(ctx: CuratedContext, args: UpsertDnsInput): Promise<{ plan: DnsPlan } | CuratedOutcome> {
   const zoneInput = args.zone?.trim();
   const host = args.host?.trim();
   const type = args.type?.trim().toUpperCase();
@@ -741,59 +774,28 @@ export async function upsertDnsRecord(ctx: CuratedContext, args: UpsertDnsInput)
   const effectiveTtl = ttl ?? num(existing?.ttl) ?? 3600;
   const effectiveProxy = proxy ?? str(existing?.proxy) ?? "direct";
 
-  const steps: Dict[] = [];
-  const planned: DryRunRequest[] = [];
-  const run = async (operation: string, opArgs: Record<string, unknown>): Promise<OpOutcome> => {
-    const res = await callOp(ctx, operation, opArgs);
-    if (res.dryRun) planned.push(res.dryRun);
-    steps.push({ operation, ok: res.ok, ...(res.dryRun ? { dry_run: true } : {}), ...(res.ok ? {} : { error: briefError(res.error) }) });
-    return res;
-  };
-  const finish = (action: string, extra: Dict = {}): CuratedOutcome => {
-    const failed = steps.find((s) => !s.ok);
-    const result = {
-      action,
-      zone_uuid: zoneUuid,
-      host,
-      type,
-      ttl: effectiveTtl,
-      proxy: effectiveProxy,
-      records: action === "unchanged" ? current : desired,
-      ...(current.length > 0 && action !== "unchanged" ? { previous_records: current } : {}),
-      steps,
-      ...(planned.length > 0 ? { dry_run: true, note: "PARSPACK_DRY_RUN is on: the write requests below were NOT sent.", planned_requests: planned } : {}),
-      ...extra,
-    };
-    return { status: "ok", result, ...(failed ? { failed: true } : {}) };
-  };
   const base = { zone_uuid: zoneUuid, host, type, ttl: effectiveTtl, proxy: effectiveProxy };
-  const store = async (records: Dict[]): Promise<boolean> => {
-    for (const record of records) if (!(await run("cdn_store_dns_record", { ...base, record })).ok) return false;
-    return true;
-  };
+  const plan = (action: string, steps: DnsPlanStep[]): { plan: DnsPlan } => ({
+    plan: { zoneUuid, host, type, ttl: effectiveTtl, proxy: effectiveProxy, current, desired, action, steps },
+  });
+  const stores = (records: Dict[]): DnsPlanStep[] => records.map((record) => ({ operation: "cdn_store_dns_record", args: { ...base, record } }));
 
   // 3a. Nothing yet: create.
-  if (!existing || current.length === 0) {
-    await store(desired);
-    return finish("created");
-  }
+  if (!existing || current.length === 0) return plan("created", stores(desired));
   const settingsChanged = (ttl !== undefined && ttl !== num(existing.ttl)) || (proxy !== undefined && proxy !== existing.proxy);
 
   // 3b. Append missing contents.
   if (mode === "append") {
     const missing = desired.filter((d) => !current.some((c) => sameContent(c, d)));
-    if (missing.length === 0 && !settingsChanged) return finish("unchanged");
-    if (settingsChanged) {
-      if (!(await run("cdn_update_dns_record", { ...base, records: current })).ok) return finish("failed");
-    }
-    await store(missing);
-    return finish(missing.length > 0 ? "appended" : "updated");
+    if (missing.length === 0 && !settingsChanged) return plan("unchanged", []);
+    const update: DnsPlanStep[] = settingsChanged ? [{ operation: "cdn_update_dns_record", args: { ...base, records: current }, abortAs: "failed" }] : [];
+    return plan(missing.length > 0 ? "appended" : "updated", [...update, ...stores(missing)]);
   }
 
   // 3c. Replace: make the set exactly `desired`.
   const identical =
     current.length === desired.length && desired.every((d) => current.some((c) => sameContent(c, d) && JSON.stringify({ ...c, content: "" }) === JSON.stringify({ ...d, content: "" })));
-  if (identical && !settingsChanged) return finish("unchanged");
+  if (identical && !settingsChanged) return plan("unchanged", []);
 
   if (desired.length < current.length) {
     // The update endpoint keeps the record count; extra records must be deleted first.
@@ -810,15 +812,47 @@ export async function upsertDnsRecord(ctx: CuratedContext, args: UpsertDnsInput)
           `Use mode=append, pass as many records as exist now, or enable destructive operations.`,
       };
     }
-    for (const extra of extras) {
-      if (!(await run("cdn_delete_dns_record", { zone_uuid: zoneUuid, host, type, record: { content: extra.content } })).ok) return finish("failed");
-    }
-    await run("cdn_update_dns_record", { ...base, records: desired });
-    return finish("replaced");
+    return plan("replaced", [
+      ...extras.map((extra) => ({ operation: "cdn_delete_dns_record", args: { zone_uuid: zoneUuid, host, type, record: { content: extra.content } }, abortAs: "failed" })),
+      { operation: "cdn_update_dns_record", args: { ...base, records: desired } },
+    ]);
   }
   const head = desired.slice(0, current.length);
   const tail = desired.slice(current.length);
-  if (!(await run("cdn_update_dns_record", { ...base, records: head })).ok) return finish("failed");
-  await store(tail);
-  return finish("updated");
+  return plan("updated", [{ operation: "cdn_update_dns_record", args: { ...base, records: head }, abortAs: "failed" }, ...stores(tail)]);
+}
+
+/** Hash of what a plan will write (zone and steps); a confirmation runs a plan only if this is unchanged. */
+export function dnsPlanHash(dns: DnsPlan): string {
+  return sha256(canonicalJson({ zone: dns.zoneUuid, steps: dns.steps.map((s) => ({ operation: s.operation, args: s.args })) }));
+}
+
+/** Run the writes of a plan in order, stopping at the first failure. */
+export async function executeDnsPlan(ctx: CuratedContext, dns: DnsPlan): Promise<CuratedOutcome> {
+  const steps: Dict[] = [];
+  const planned: DryRunRequest[] = [];
+  let action = dns.action;
+  for (const step of dns.steps) {
+    const res = await callOp(ctx, step.operation, step.args);
+    if (res.dryRun) planned.push(res.dryRun);
+    steps.push({ operation: step.operation, ok: res.ok, ...(res.dryRun ? { dry_run: true } : {}), ...(res.ok ? {} : { error: briefError(res.error) }) });
+    if (!res.ok) {
+      action = step.abortAs ?? dns.action;
+      break;
+    }
+  }
+  const failed = steps.some((s) => !s.ok);
+  const result = {
+    action,
+    zone_uuid: dns.zoneUuid,
+    host: dns.host,
+    type: dns.type,
+    ttl: dns.ttl,
+    proxy: dns.proxy,
+    records: action === "unchanged" ? dns.current : dns.desired,
+    ...(dns.current.length > 0 && action !== "unchanged" ? { previous_records: dns.current } : {}),
+    steps,
+    ...(planned.length > 0 ? { dry_run: true, note: "PARSPACK_DRY_RUN is on: the write requests below were NOT sent.", planned_requests: planned } : {}),
+  };
+  return { status: "ok", result, ...(failed ? { failed: true } : {}) };
 }

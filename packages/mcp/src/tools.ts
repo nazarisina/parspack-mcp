@@ -1,16 +1,22 @@
 import {
   argGateReason,
   blockedArgValues,
+  ConfirmStore,
+  credentialsFromEnv,
   effectiveDestructive,
   effectiveInputSchema,
   errorResult,
   executeOperation,
   gateReason,
+  isSimulated,
   jsonResult,
+  needsConfirmation,
   operationDetails,
   OperationIndex,
   productSummaries,
   PRODUCTS,
+  RateLimiter,
+  tenantKey as computeTenantKey,
   type Config,
   type CuratedDeps,
   type FetchLike,
@@ -19,7 +25,19 @@ import {
   type ResolvedToolMode,
   type ToolResult,
 } from "@parspack/core";
-import { availableCuratedTools, CURATED_TOOLS, curatedGateReason, type CuratedTool } from "./curated.js";
+import {
+  CANCEL_TOOL,
+  cancelAction,
+  CONFIRM_TOOL,
+  confirmAction,
+  confirmToolDefinitions,
+  prepareCurated,
+  prepareOperation,
+  writeLimit,
+  type ConfirmEnv,
+  type SharedDeps,
+} from "./confirmation.js";
+import { availableCuratedTools, CURATED_TOOLS, curatedGateReason, type CuratedExtras, type CuratedTool } from "./curated.js";
 
 export interface ToolDefinition {
   name: string;
@@ -33,6 +51,7 @@ export interface ToolDefinition {
     idempotentHint?: boolean;
     openWorldHint: boolean;
   };
+  _meta?: Record<string, unknown>;
 }
 
 export interface Toolset {
@@ -42,8 +61,38 @@ export interface Toolset {
   call(name: string, args: Record<string, unknown> | undefined): Promise<ToolResult>;
 }
 
-/** Test seams: fetch, sleep and clock. */
-export type ToolsetOptions = CuratedDeps;
+/**
+ * Test seams (fetch, sleep, clock) and the process-level dependencies. One
+ * toolset per stdio process; one per request over HTTP, all sharing `shared`.
+ */
+export interface ToolsetOptions extends CuratedDeps {
+  /** Confirmation store and rate limiter of the process (created when absent). */
+  shared?: SharedDeps;
+  /** Owner of confirmation tokens; default: the HMAC of the credentials in config.env. */
+  tenantKey?: string;
+  /** Rate-limit key; default: the tenant key. */
+  bucket?: string;
+}
+
+/** Process-level dependencies: one confirmation store and one rate limiter. */
+export function createSharedDeps(config: Pick<Config, "confirmSecret">, options: { now?: () => number } = {}): SharedDeps {
+  return {
+    confirmStore: new ConfirmStore({
+      ...(config.confirmSecret ? { secret: Buffer.from(config.confirmSecret, "hex") } : {}),
+      ...(options.now ? { now: options.now } : {}),
+    }),
+    limiter: new RateLimiter(options.now ? { now: options.now } : {}),
+  };
+}
+
+/** Whether the confirmation tools are registered (every mode except off). */
+export const confirmationOn = (config: Config): boolean => (config.confirmMode ?? "off") !== "off";
+
+interface Runtime {
+  config: Config;
+  options: ToolsetOptions;
+  confirm: ConfirmEnv;
+}
 
 export const SEARCH_TOOL = "parspack_search_operations";
 export const DESCRIBE_TOOL = "parspack_describe_operation";
@@ -64,9 +113,21 @@ export function resolveToolMode(operations: readonly OperationDef[], config: Con
   return enabledOperations(operations, config).length <= config.autoMaxTools ? "full" : "compact";
 }
 
-async function run(op: OperationDef, args: Record<string, unknown>, config: Config, options: ToolsetOptions): Promise<ToolResult> {
+/**
+ * One operation call: gates first (a blocked call is refused, never
+ * previewed), then the confirmation decision (a risky call returns a preview
+ * and sends nothing), then execution.
+ */
+async function run(op: OperationDef, args: Record<string, unknown>, rt: Runtime): Promise<ToolResult> {
+  const { config, options } = rt;
   const reason = gateReason(op, config) ?? argGateReason(op, args, config);
   if (reason) return errorResult(`${op.name} is blocked: ${reason}.`);
+  const risk = needsConfirmation(op, args, config);
+  if (risk) return prepareOperation(rt.confirm, op, args, risk);
+  if (!op.readOnly && !isSimulated(op, config)) {
+    const limited = writeLimit(rt.confirm);
+    if (limited) return limited;
+  }
   return executeOperation(op, args, config, {
     ...(options.fetch ? { fetch: options.fetch } : {}),
     ...(options.sleep ? { sleep: options.sleep } : {}),
@@ -75,7 +136,8 @@ async function run(op: OperationDef, args: Record<string, unknown>, config: Conf
 
 function curatedDefinition(tool: CuratedTool, config: Config): ToolDefinition {
   const def = tool.definition;
-  if (!tool.destructiveWhen?.(config)) return def;
+  // With confirmation on, the destructive part of a curated tool only prepares.
+  if (confirmationOn(config) || !tool.destructiveWhen?.(config)) return def;
   return { ...def, annotations: { ...def.annotations, destructiveHint: true } };
 }
 
@@ -84,21 +146,46 @@ interface CuratedSet {
   call(name: string, args: Record<string, unknown>): Promise<ToolResult> | undefined;
 }
 
-function curatedSet(operations: readonly OperationDef[], config: Config, options: ToolsetOptions): CuratedSet {
+function curatedSet(operations: readonly OperationDef[], rt: Runtime): CuratedSet {
+  const { config, options } = rt;
   const byName = new Map(operations.map((op) => [op.name, op]));
   const tools = availableCuratedTools(config, byName);
   const ctx = { config, byName, deps: options };
+  const extras: CuratedExtras = {
+    needsConfirmation: (op, args) => needsConfirmation(op, args, config),
+    prepare: (preview) => prepareCurated(rt.confirm, preview),
+  };
+  rt.confirm.runCurated = async (name, args, planHash) => {
+    const tool = tools.find((t) => t.definition.name === name);
+    if (!tool) return errorResult(`${name} is not available under the current settings. Prepare again.`);
+    return tool.run(ctx, args, { ...extras, confirmedPlanHash: planHash });
+  };
   return {
     tools,
     call(name, args) {
       const tool = tools.find((t) => t.definition.name === name);
-      if (tool) return tool.run(ctx, args);
+      if (tool) return tool.run(ctx, args, extras);
       const known = CURATED_TOOLS.find((t) => t.definition.name === name);
       if (known) return Promise.resolve(errorResult(`${name} is not available: ${curatedGateReason(known, config, byName) ?? "disabled"}.`));
       return undefined;
     },
   };
 }
+
+/** parspack_confirm / parspack_cancel, when confirmation is on. */
+function confirmCall(name: string, args: Record<string, unknown>, rt: Runtime): Promise<ToolResult> | undefined {
+  if (!confirmationOn(rt.config)) return undefined;
+  if (rt.config.readOnly && (name === CONFIRM_TOOL || name === CANCEL_TOOL)) {
+    return Promise.resolve(errorResult(`${name} is not available in read-only mode.`));
+  }
+  if (name === CONFIRM_TOOL) return confirmAction(rt.confirm, args);
+  if (name === CANCEL_TOOL) return Promise.resolve(cancelAction(rt.confirm, args));
+  return undefined;
+}
+
+/** Read-only sessions never prepare anything, so they get no confirm tools. */
+const confirmTools = (config: Config): ToolDefinition[] =>
+  confirmationOn(config) && !config.readOnly ? confirmToolDefinitions() : [];
 
 // ------------------------------------------------------------------- full mode
 
@@ -111,21 +198,25 @@ function toTool(op: OperationDef, config: Config): ToolDefinition {
     annotations: {
       title: op.summary,
       readOnlyHint: op.readOnly,
-      destructiveHint: effectiveDestructive(op, config),
+      // With confirmation on, a risky generated tool can only prepare: parspack_confirm carries the hint.
+      destructiveHint: !confirmationOn(config) && effectiveDestructive(op, config),
       openWorldHint: true,
     },
   };
 }
 
-function fullToolset(operations: readonly OperationDef[], config: Config, options: ToolsetOptions): Toolset {
+function fullToolset(operations: readonly OperationDef[], rt: Runtime): Toolset {
+  const { config } = rt;
   const enabled = enabledOperations(operations, config);
   const byName = new Map(enabled.map((op) => [op.name, op]));
   const all = new Map(operations.map((op) => [op.name, op]));
-  const curated = curatedSet(operations, config, options);
+  const curated = curatedSet(operations, rt);
   return {
     mode: "full",
-    tools: [...curated.tools.map((t) => curatedDefinition(t, config)), ...enabled.map((op) => toTool(op, config))],
+    tools: [...curated.tools.map((t) => curatedDefinition(t, config)), ...confirmTools(config), ...enabled.map((op) => toTool(op, config))],
     async call(name, args) {
+      const confirmed = confirmCall(name, args ?? {}, rt);
+      if (confirmed) return confirmed;
       const curatedCall = curated.call(name, args ?? {});
       if (curatedCall) return curatedCall;
       const op = byName.get(name);
@@ -134,7 +225,7 @@ function fullToolset(operations: readonly OperationDef[], config: Config, option
         const reason = known ? gateReason(known, config) : null;
         return errorResult(reason ? `${name} is not available: ${reason}.` : `Unknown tool: ${name}`);
       }
-      return run(op, args ?? {}, config, options);
+      return run(op, args ?? {}, rt);
     },
   };
 }
@@ -145,13 +236,33 @@ function paramList(op: OperationDef): string[] {
   return op.params.map((p) => `${p.name}${p.required ? "*" : ""}`);
 }
 
-function compactToolset(operations: readonly OperationDef[], config: Config, options: ToolsetOptions): Toolset {
+/**
+ * Search indexes, cached per catalog and gate signature: tools/list is built
+ * per request over HTTP, and rebuilding the index each time would be wasted work.
+ */
+const INDEX_CACHE = new WeakMap<readonly OperationDef[], Map<string, OperationIndex>>();
+
+export function gateSignature(config: Config): string {
+  return [config.readOnly, config.allowDestructive, config.allowBilling, config.products.join(","), config.denyOperations.join(",")].join("|");
+}
+
+function cachedIndex(operations: readonly OperationDef[], inScope: OperationDef[], config: Config): OperationIndex {
+  let byGate = INDEX_CACHE.get(operations);
+  if (!byGate) INDEX_CACHE.set(operations, (byGate = new Map()));
+  const key = gateSignature(config);
+  let index = byGate.get(key);
+  if (!index) byGate.set(key, (index = new OperationIndex(inScope)));
+  return index;
+}
+
+function compactToolset(operations: readonly OperationDef[], rt: Runtime): Toolset {
+  const { config } = rt;
   const inScope = operations.filter((op) => config.products.includes(op.product));
   const byName = new Map(inScope.map((op) => [op.name, op]));
   const productEnum = PRODUCTS.filter((p) => config.products.includes(p));
   const tagEnum = [...new Set(inScope.map((op) => op.tag))];
-  const index = new OperationIndex(inScope);
-  const curated = curatedSet(operations, config, options);
+  const index = cachedIndex(operations, inScope, config);
+  const curated = curatedSet(operations, rt);
   const curatedNames = curated.tools.map((t) => t.definition.name);
 
   const find = (value: unknown): OperationDef | string => {
@@ -206,7 +317,10 @@ function compactToolset(operations: readonly OperationDef[], config: Config, opt
       title: "Call a Parspack API operation",
       description:
         `Call one Parspack API operation by id with its arguments (see ${DESCRIBE_TOOL}). ` +
-        "Destructive, billable and non-GET operations are blocked unless the server's safety settings allow them.",
+        "Destructive, billable and non-GET operations are blocked unless the server's safety settings allow them." +
+        (confirmationOn(config)
+          ? ` Risky calls are not executed: they return a preview with a confirmation_token; show it to the user and, after an explicit yes, call ${CONFIRM_TOOL}.`
+          : ""),
       inputSchema: {
         type: "object",
         properties: {
@@ -217,7 +331,8 @@ function compactToolset(operations: readonly OperationDef[], config: Config, opt
       },
       annotations: {
         readOnlyHint: config.readOnly,
-        destructiveHint: !config.readOnly && config.allowDestructive,
+        // With confirmation on, this tool can only prepare risky calls.
+        destructiveHint: !confirmationOn(config) && !config.readOnly && config.allowDestructive,
         openWorldHint: true,
       },
     },
@@ -311,6 +426,7 @@ function compactToolset(operations: readonly OperationDef[], config: Config, opt
         allow_destructive: config.allowDestructive,
         allow_billing: config.allowBilling,
         dry_run: config.dryRun,
+        confirm_mode: config.confirmMode ?? "off",
       },
       curated_tools: curated.tools.map((t) => ({ name: t.definition.name, title: t.definition.title })),
       hint: `Tags are shown as "Tag (enabled/total)". Search a tag with ${SEARCH_TOOL} {"tag": "..."}.`,
@@ -318,7 +434,7 @@ function compactToolset(operations: readonly OperationDef[], config: Config, opt
 
   return {
     mode: "compact",
-    tools: [...metaTools, ...curated.tools.map((t) => curatedDefinition(t, config))],
+    tools: [...metaTools, ...curated.tools.map((t) => curatedDefinition(t, config)), ...confirmTools(config)],
     async call(name, rawArgs) {
       const args = rawArgs ?? {};
       if (name === SEARCH_TOOL) return search(args);
@@ -331,8 +447,10 @@ function compactToolset(operations: readonly OperationDef[], config: Config, opt
         if (typeof opArgs !== "object" || opArgs === null || Array.isArray(opArgs)) {
           return errorResult('"arguments" must be an object.');
         }
-        return run(op, opArgs as Record<string, unknown>, config, options);
+        return run(op, opArgs as Record<string, unknown>, rt);
       }
+      const confirmed = confirmCall(name, args, rt);
+      if (confirmed) return confirmed;
       const curatedCall = curated.call(name, args);
       if (curatedCall) return curatedCall;
       return errorResult(`Unknown tool: ${name}`);
@@ -346,7 +464,32 @@ export function createToolset(
   fetchOrOptions?: FetchLike | ToolsetOptions,
 ): Toolset {
   const options: ToolsetOptions = typeof fetchOrOptions === "function" ? { fetch: fetchOrOptions } : (fetchOrOptions ?? {});
-  return resolveToolMode(operations, config) === "compact"
-    ? compactToolset(operations, config, options)
-    : fullToolset(operations, config, options);
+  const shared = options.shared ?? createSharedDeps(config, options.now ? { now: options.now } : {});
+  const key = options.tenantKey ?? computeTenantKey(credentialsFromEnv(config.env), shared.confirmStore.secret);
+  const bucket = options.bucket ?? key;
+  const rt: Runtime = {
+    config,
+    options,
+    confirm: { config, byName: new Map(operations.map((op) => [op.name, op])), deps: options, shared, tenantKey: key, bucket },
+  };
+  const toolset = resolveToolMode(operations, config) === "compact" ? compactToolset(operations, rt) : fullToolset(operations, rt);
+  return { ...toolset, call: limited(toolset, rt) };
+}
+
+/** Per-tenant call rate and concurrency caps around every tool call (both off unless configured). */
+function limited(toolset: Toolset, rt: Runtime): Toolset["call"] {
+  const { config } = rt;
+  const { limiter } = rt.confirm.shared;
+  const { bucket } = rt.confirm;
+  return async (name, args) => {
+    const wait = limiter.consume("calls", bucket, config.rateCallsPerMin ?? 0);
+    if (wait > 0) return errorResult(`Rate limit: too many calls from this session; wait ${wait} s.`);
+    const release = limiter.acquire(`tenant\0${bucket}`, config.maxConcurrentPerTenant ?? 0);
+    if (!release) return errorResult("Rate limit: too many calls from this session are still running; wait for them to finish.");
+    try {
+      return await toolset.call(name, args);
+    } finally {
+      release();
+    }
+  };
 }

@@ -75,7 +75,7 @@ describe("compact search ranking", () => {
     expect(server.tags).toContain("VMs (5/7)"); // destroy (destructive) and create (billable) are gated
     expect(out.products.find((p: any) => p.product === "cdn")).toMatchObject({ enabled: false, enabled_operations: 0, tags: [] });
     expect(out.curated_tools.map((t: any) => t.name)).toContain("parspack_find_vm");
-    expect(out.safety).toEqual({ read_only: false, allow_destructive: false, allow_billing: false, dry_run: "off" });
+    expect(out.safety).toEqual({ read_only: false, allow_destructive: false, allow_billing: false, dry_run: "off", confirm_mode: "off" });
   });
 });
 
@@ -157,6 +157,8 @@ describe("resources and prompts", () => {
       ...CURATED_TOOLS.map((t) => t.definition.name),
       "parspack_call_operation",
       "parspack_search_operations",
+      "parspack_confirm",
+      "parspack_cancel",
     ]);
     for (const prompt of PROMPTS) {
       for (const mode of ["full", "compact"] as const) {

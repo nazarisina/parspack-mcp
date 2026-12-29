@@ -11,10 +11,12 @@ export function op(name: string): OperationDef {
 /**
  * Config for unit tests. The tests that predate `auto` mode were written for
  * one-tool-per-operation behaviour, so full mode is the default here unless a
- * test sets PARSPACK_TOOL_MODE itself.
+ * test sets PARSPACK_TOOL_MODE itself. Likewise they predate the confirmation
+ * protocol (0.2.0), so PARSPACK_CONFIRM_MODE=off keeps their meaning; the
+ * confirmation tests set it themselves.
  */
 export function config(env: Env = {}): Config {
-  return loadConfig({ PARSPACK_TOOL_MODE: "full", ...env });
+  return loadConfig({ PARSPACK_TOOL_MODE: "full", PARSPACK_CONFIRM_MODE: "off", ...env });
 }
 
 /** True for generated (per-operation) tool names, false for curated / meta `parspack_*` tools. */

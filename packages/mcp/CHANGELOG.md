@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Changed (default): risky calls need confirmation
+- **`PARSPACK_CONFIRM_MODE=risky` is the new default, in every transport.** Billable calls, destructive calls, `domain_update_name_servers` and `paas_update_environment_variables` no longer execute on the first call: they return a preview (`confirmation_required`, the exact request with credentials redacted, a price quote where one is available, what is about to change, live-API notes) and a single-use `confirmation_token`, and send nothing. Only the new tool `parspack_confirm` executes them. If you ran 0.1.x with `PARSPACK_ALLOW_BILLING=true` or `PARSPACK_ALLOW_DESTRUCTIVE=true`, those calls now take two steps. **To keep the 0.1.x behaviour, set `PARSPACK_CONFIRM_MODE=off`.** See `docs/en/confirmation.md`.
+
+### Added
+- Confirmation protocol (prepare → confirm). `parspack_confirm { confirmation_token, user_approval_quote }` executes exactly the previewed request; a token is bound to the Parspack credential that prepared it, expires (`PARSPACK_CONFIRM_TTL_SECONDS`, default 300), is accepted only after a minimum age (`PARSPACK_CONFIRM_MIN_AGE_MS`, default 3000) and works once (the entry is deleted before the request is sent). Unknown, expired and foreign tokens get one indistinguishable error; more than 5 failed lookups per minute are refused. The safety gates are checked at preview and again at confirmation; the arguments must still build the same request. `parspack_cancel` discards a token. Both tools are registered whenever confirmation is on. `parspack_confirm` carries `destructiveHint: true` and `_meta["anthropic/requiresUserInteraction"] = true` so clients can require human approval for it.
+- `PARSPACK_CONFIRM_MODE=writes`: every non-read-only call needs confirmation. `PARSPACK_CONFIRM_MAX_PENDING` (default 20 per tenant), `PARSPACK_CONFIRM_SECRET` (shared fingerprint key for several replicas).
+- Price quotes in previews from Parspack's own pricing endpoints: new VMs and resizes (`server_list_all_vm_sizes`), hosting orders, file scans, daily backups and host changes, and domain registration, renewal and transfer (`domain_show_tld_pricing`). Every other billable operation reports `unavailable` with the read operations that show its price.
+- For PUT / PATCH / DELETE previews, a short summary of the resource about to change, read from the GET with the same path.
+- `parspack_upsert_dns_record`: a plan that deletes records is previewed (`planned_requests`) and needs confirmation; on confirmation the zone is read again and the plan runs only if it is unchanged.
+- **Multi-tenant HTTP mode** (`--multi-tenant` / `PARSPACK_MULTI_TENANT=true`): tokens come only from request headers (`X-Parspack-Token`, `X-Parspack-Token-<Product>`; `X-Parspack-Read-Only`, `X-Parspack-Lang`, `X-Parspack-User`), one configuration and one MCP server per request. Empty values and unresolved templates (`{{X}}`, `${X}`, `<X>`) count as absent; oversize or line-break values are rejected with 400 naming the header. In an open deployment (`PARSPACK_HTTP_ALLOW_OPEN=true`, no gateway secret) `Authorization: Bearer <token>` is accepted as the tenant's token. The server refuses to start with a server-side Parspack token, with `PARSPACK_SHOW_SECRETS=true`, over stdio, with `PARSPACK_CONFIRM_MODE=off`, or on a non-loopback address without a gateway secret or `PARSPACK_HTTP_ALLOW_OPEN`. See `docs/en/multi-tenant.md`.
+- Rate limits and concurrency caps keyed by a tenant key (an HMAC of the credentials): `PARSPACK_RATE_CALLS_PER_MIN`, `PARSPACK_RATE_WRITES_PER_MIN`, `PARSPACK_RATE_ANON_PER_MIN`, `PARSPACK_MAX_CONCURRENT`, `PARSPACK_MAX_CONCURRENT_PER_TENANT` (off in single-tenant mode, on in multi-tenant mode), `PARSPACK_TRUST_PROXY`.
+- `PARSPACK_MAX_WAIT_SECONDS` bounds `parspack_wait_for_action.timeout_seconds` (default 3600; 120 in multi-tenant mode).
+- `PARSPACK_CREDENTIAL_HINT`: the text of the "no token" error (a multi-tenant default explains where users enter their token).
+- `--catalog` prints the operation catalog as JSON (`name`, `product`, `method`, `path`, `server`, `readOnly`, `destructive`, `billable`) and exits.
+- Container image published to `ghcr.io/nazarisina/parspack-mcp:<version>` (amd64 and arm64) on `mcp-v*` releases.
+
+### Changed
+- Every HTTP response carries `Cache-Control: no-store`.
+- With confirmation on, generated risky tools and `parspack_call_operation` no longer carry `destructiveHint: true` (they can only prepare); `parspack_confirm` does.
+- The server instructions and the built-in prompts describe the prepare → confirm flow.
+- In multi-tenant mode, `PARSPACK_DEBUG` lines carry method, path, status, duration and the tenant key only (no query strings, no bodies).
+
+### Notes
+- Still on `@modelcontextprotocol/sdk` 1.x (spec 2025-11-25, stateless JSON responses). Clients on the 2026-07-28 revision fall back to `initialize`.
+
 ## [0.1.4] - 2026-12-27
 
 ### Security

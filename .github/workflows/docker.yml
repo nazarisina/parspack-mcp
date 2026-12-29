@@ -1,0 +1,83 @@
+name: Container image
+
+# Builds the parspack-mcp image from the Dockerfile and pushes it to GHCR when an
+# mcp-vX.Y.Z release is published:
+#   ghcr.io/nazarisina/parspack-mcp:X.Y.Z  and  :latest   (linux/amd64 + linux/arm64)
+# A manual run builds and smoke-tests without pushing unless "push" is checked.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      push:
+        description: Push the image to GHCR (the version comes from packages/mcp/package.json)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: Build and push ghcr.io/nazarisina/parspack-mcp
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'mcp-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          v=$(node -p "require('./packages/mcp/package.json').version")
+          if [ -n "$TAG" ] && [ "${TAG#mcp-v}" != "$v" ]; then
+            echo "Tag $TAG does not match packages/mcp/package.json $v"; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build for the smoke test (amd64, local)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: parspack-mcp:ci
+
+      - name: Smoke test
+        env:
+          EXPECTED: ${{ steps.version.outputs.version }}
+        run: |
+          got=$(docker run --rm parspack-mcp:ci --version)
+          [ "$got" = "$EXPECTED" ] || { echo "image reports $got, expected $EXPECTED"; exit 1; }
+          # Multi-tenant refusal: a server-side token must stop the process with exit code 1.
+          if docker run --rm -e PARSPACK_API_TOKEN=x parspack-mcp:ci --http --multi-tenant; then
+            echo "multi-tenant mode started with a server-side token"; exit 1
+          fi
+
+      - name: Log in to GHCR
+        if: github.event_name == 'release' || inputs.push
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push (amd64 + arm64)
+        if: github.event_name == 'release' || inputs.push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: true
+          tags: |
+            ghcr.io/nazarisina/parspack-mcp:${{ steps.version.outputs.version }}
+            ghcr.io/nazarisina/parspack-mcp:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.licenses=MIT

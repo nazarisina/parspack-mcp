@@ -44,7 +44,7 @@ describe("generated tools reference", () => {
 });
 
 describe("documentation set", () => {
-  const pages = ["getting-started", "configuration", "safety", "tool-modes", "examples", "troubleshooting", "faq"];
+  const pages = ["getting-started", "configuration", "safety", "confirmation", "multi-tenant", "tool-modes", "examples", "troubleshooting", "faq"];
   const products = ["cloud-server", "cdn", "ssl", "domains", "hosting", "paas"];
 
   it("has matching English and Persian pages", () => {
@@ -61,7 +61,7 @@ describe("documentation set", () => {
   it("documents every environment variable the server reads", () => {
     const configuration = read("docs/en/configuration.md");
     const persian = read("docs/fa/configuration.md");
-    const source = ["../core/src/config.ts", "../core/src/http.ts"].map(read).join("\n");
+    const source = ["../core/src/config.ts", "../core/src/http.ts", "../core/src/tenant.ts"].map(read).join("\n");
     const vars = new Set([...source.matchAll(/PARSPACK_[A-Z_]+/g)].map((m) => m[0]).filter((v) => !v.endsWith("_")));
     for (const v of vars) {
       expect(configuration, `docs/en/configuration.md misses ${v}`).toContain(v);

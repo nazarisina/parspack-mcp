@@ -127,7 +127,7 @@ describe("tools/list", () => {
     expect(new Set(tools.map((t) => t.name)).size).toBe(tools.length);
   }, 30_000);
 
-  it("compact mode: the four meta tools first, then the curated tools", async () => {
+  it("compact mode: the four meta tools first, then the curated tools, then the confirmation tools", async () => {
     const tools = await allTools(await connect({ PARSPACK_TOOL_MODE: "compact" }));
     expect(tools.map((t) => t.name)).toEqual([
       "parspack_search_operations",
@@ -140,11 +140,16 @@ describe("tools/list", () => {
       "parspack_find_vm",
       "parspack_find_zone",
       "parspack_upsert_dns_record",
+      "parspack_confirm",
+      "parspack_cancel",
     ]);
+    const off = await allTools(await connect({ PARSPACK_TOOL_MODE: "compact", PARSPACK_CONFIRM_MODE: "off" }));
+    expect(off.map((t) => t.name)).not.toContain("parspack_confirm");
   }, 30_000);
 
   it("auto mode: compact for the whole catalog, full for a small product set", async () => {
-    expect((await allTools(await connect())).length).toBe(10);
+    // 4 meta + 6 curated + 2 confirmation tools (the chat-harness shape of DESIGN §4.1.6).
+    expect((await allTools(await connect())).length).toBe(12);
     const small = await allTools(await connect({ PARSPACK_PRODUCTS: "ssl", PARSPACK_READ_ONLY: "true" }));
     expect(small.map((t) => t.name)).toContain("ssl_list_all_ssl_orders");
     expect(small.every((t) => t.annotations?.readOnlyHint)).toBe(true);
